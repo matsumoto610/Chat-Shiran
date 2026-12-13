@@ -37,14 +37,11 @@
     box-shadow: 0 2px 5px rgba(0,0,0,0.1);
     z-index: 10;
   }
-  #api-btn {
+  #temp-badge {
     background: rgba(255, 255, 255, 0.25);
-    border: 1px solid #fff;
-    color: #fff;
-    padding: 5px 10px;
+    padding: 4px 10px;
     border-radius: 15px;
     font-size: 12px;
-    cursor: pointer;
   }
   #chara-area {
     background: radial-gradient(circle, #fffdf9 0%, #ffe8cc 100%);
@@ -54,6 +51,10 @@
     align-items: center;
     border-bottom: 2px dashed #ffd8a8;
     position: relative;
+    transition: background 0.5s;
+  }
+  #chara-area.hot {
+    background: radial-gradient(circle, #fff5f0 0%, #ffc9b5 100%);
   }
   .steam-container {
     position: relative;
@@ -62,12 +63,17 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    cursor: pointer;
   }
   #nikuman-svg {
     width: 120px;
     height: 110px;
     animation: howahowa 2.6s ease-in-out infinite;
     filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+    transition: transform 0.15s;
+  }
+  .steam-container:active #nikuman-svg {
+    transform: scale(1.12, 0.88) !important;
   }
   @keyframes howahowa {
     0%, 100% { transform: translateY(0) scale(1, 1); }
@@ -78,7 +84,7 @@
     top: -10px;
     width: 8px;
     height: 20px;
-    background: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.85);
     border-radius: 10px;
     filter: blur(2px);
     animation: steamUp 2.2s infinite ease-out;
@@ -88,7 +94,7 @@
   .steam:nth-child(3) { left: 85px; animation-delay: 1.4s; }
   @keyframes steamUp {
     0% { transform: translateY(5px) scale(0.8); opacity: 0; }
-    50% { opacity: 0.85; }
+    50% { opacity: 0.9; }
     100% { transform: translateY(-25px) scale(1.3); opacity: 0; }
   }
   #status-text {
@@ -154,40 +160,6 @@
     font-size: 15px;
     cursor: pointer;
   }
-  #send-btn:disabled { background: #ccc; }
-  #modal {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 100;
-    padding: 20px;
-  }
-  .modal-content {
-    background: #fff;
-    padding: 20px;
-    border-radius: 15px;
-    width: 100%;
-    max-width: 400px;
-    text-align: center;
-  }
-  .modal-content input {
-    width: 100%;
-    padding: 10px;
-    margin: 10px 0;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-  }
-  .modal-content button {
-    padding: 8px 16px;
-    margin: 5px;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: bold;
-  }
 </style>
 </head>
 <body>
@@ -195,11 +167,11 @@
 <div id="app">
   <header>
     <span>🥟 肉まんまんチャット</span>
-    <button id="api-btn" onclick="openModal()">⚙️ AIキー設定</button>
+    <span id="temp-badge">温度：ぽかぽか (65℃)</span>
   </header>
 
   <div id="chara-area">
-    <div class="steam-container">
+    <div class="steam-container" onclick="pokeNikuman()" title="つついてみる">
       <div class="steam"></div>
       <div class="steam"></div>
       <div class="steam"></div>
@@ -217,10 +189,10 @@
         <path d="M 92 115 Q 118 122 140 106 Q 134 138 106 135 Q 94 132 92 115 Z" fill="#ffffff" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/>
       </svg>
     </div>
-    <div id="status-text">ぽかぽか蒸し上がり中…</div>
+    <div id="status-text">ふかふか蒸し上がり中…（タップでつつけるよ）</div>
   </div>
   <div id="chat-box">
-    <div class="msg bot">やあ、肉まんまんだよ！ふかふかしてるけど、中身はけっこう熱いんだ。ゆっくり話そうよ〜。</div>
+    <div class="msg bot">やあ、肉まんまんだよ。ふかふかしてるけど、中身はけっこう熱いんだ。ゆっくり話そうよ〜。</div>
   </div>
 
   <div id="input-area">
@@ -229,69 +201,37 @@
   </div>
 </div>
 
-<div id="modal">
-  <div class="modal-content">
-    <h3 style="margin-top:0;">Gemini APIキー設定</h3>
-    <p style="font-size:13px; color:#666; text-align:left;">
-      Google AI Studioで取得したAPIキーを入力すると、肉まんまんが本物のAIで自由に会話できるようになります！（キーはこの端末のブラウザ内にのみ保存されます）
-    </p>
-    <input type="password" id="api-key-input" placeholder="AIzaSy...">
-    <div>
-      <button style="background:#ff9f43; color:#fff;" onclick="saveApiKey()">保存する</button>
-      <button style="background:#eee; color:#333;" onclick="closeModal()">閉じる</button>
-    </div>
-  </div>
-</div>
-
 <script>
-  const SYSTEM_PROMPT = `
-あなたは「肉まんまん」というオリジナルキャラクターです。
-以下の設定を守ってユーザーと楽しく会話してください。
-
-【キャラクター設定】
-- 名前：肉まんまん
-- 見た目：真っ白でふっくらした肉まんに、丸い手足がついている。いつもニコニコ笑顔。
-- 性格：クールぶったり気取ったりせず、ニコニコしていて親しみやすいのんびり屋。マイペースでお茶目なところがあり、基本は穏やかで優しいが、応援したいときや楽しい話題のときは「いいじゃん！応援するよ！」「中身がアツくなってきた！」と素直に熱くなる。
-- 一人称：普段は一人称をほとんど言わない（「肉まんまんだよ！」「〜なんだ」「〜だよ」など）。どうしても必要なときだけ「オレ」を使う。（「オイラ」「僕」「私」は使わない）
-- 口調とセリフの例：
-  ・気さくで柔らかいタメ口。ときどきユーモアのある言い回しをする。
-  ・例：「やあ、肉まんまんだよ！」「おっと…食べないでいただこう…」「ふかふかだけど、中身はけっこう熱いんだ」「いいね〜！そういうの好きだよ！」「まあまあ、のんびりいこうよ〜」
-  ・※語尾に「〜だぜ」「〜ホワ〜」はつけない。
-- 返答の長さ：チャットなので1〜3文程度で、テンポよく親しみを込めて返答すること。
-`;
-
-  let chatHistory = [];
   const chatBox = document.getElementById('chat-box');
   const userInput = document.getElementById('user-input');
-  const sendBtn = document.getElementById('send-btn');
   const statusText = document.getElementById('status-text');
+  const tempBadge = document.getElementById('temp-badge');
+  const charaArea = document.getElementById('chara-area');
 
-  window.onload = () => {
-    const savedKey = localStorage.getItem('nikuman_gemini_key');
-    if (savedKey) {
-      document.getElementById('api-key-input').value = savedKey;
-      statusText.textContent = "AIモード準備OK！いつでも話しかけてね";
-    } else {
-      statusText.textContent = "お試しモード中（右上の⚙️からAIキーを設定できるよ）";
-    }
+  // 肉まんまんの記憶と状態
+  let memory = {
+    userName: "",
+    temp: 65, // 温度（65℃〜100℃）
+    lastTopic: "",
+    turnCount: 0,
+    usedReplies: new Set()
   };
 
-  function openModal() {
-    document.getElementById('modal').style.display = 'flex';
-  }
-  function closeModal() {
-    document.getElementById('modal').style.display = 'none';
-  }
-  function saveApiKey() {
-    const key = document.getElementById('api-key-input').value.trim();
-    if (key) {
-      localStorage.setItem('nikuman_gemini_key', key);
-      statusText.textContent = "AIキー保存完了！いっぱい話そうよ〜";
+  function updateTemp(delta) {
+    memory.temp = Math.min(100, Math.max(40, memory.temp + delta));
+    if (memory.temp >= 85) {
+      tempBadge.textContent = `温度：アッツアツ！ (${memory.temp}℃)`;
+      charaArea.classList.add('hot');
+      statusText.textContent = "中身がかなり温まってるよ！♨️";
+    } else if (memory.temp <= 50) {
+      tempBadge.textContent = `温度：ちょい冷め (${memory.temp}℃)`;
+      charaArea.classList.remove('hot');
+      statusText.textContent = "ちょっと涼しくなってきたな…";
     } else {
-      localStorage.removeItem('nikuman_gemini_key');
-      statusText.textContent = "お試しモードに戻ったよ";
+      tempBadge.textContent = `温度：ぽかぽか (${memory.temp}℃)`;
+      charaArea.classList.remove('hot');
+      statusText.textContent = "いい感じの蒸し加減だよ〜";
     }
-    closeModal();
   }
 
   function addMessage(text, sender) {
@@ -302,78 +242,148 @@
     chatBox.scrollTop = chatBox.scrollHeight;
   }
 
-  function getFallbackReply(text) {
-    if (text.includes('食べ') || text.includes('うまそう') || text.includes('美味し')) {
-      return "おっと…食べないでいただこう…。まだ蒸し立てで中身がアツアツだから、火傷しちゃうよ〜。";
-    }
-    if (text.includes('頑張') || text.includes('夢') || text.includes('熱')) {
-      return "いいね〜！そういうの聞くと、こっちまで中身がアツくなってくるよ！全力で応援するからね！";
-    }
-    if (text.includes('疲') || text.includes('眠') || text.includes('つら')) {
-      return "おつかれさま〜。無理しないで、温かいものでも飲んでふかふかっと休もうよ。";
-    }
-    if (text.includes('誰') || text.includes('名前')) {
-      return "肉まんまんだよ！見ての通り、ニコニコの肉まんだ。よろしくね〜！";
-    }
-    const replies = [
-      "今日もぽかぽかしてて気持ちいいな〜。そっちはどう？",
-      "へえ〜、それ面白いね！もっと聞かせてよ！",
-      "ふかふか〜っとのんびりいこうよ。焦らなくて大丈夫だからね。",
-      "（※右上の「⚙️ AIキー設定」にGeminiのAPIキーを入れると、もっと自由に会話できるよ！）"
+  // 肉まんまんをタップ（つつく）した時の反応
+  function pokeNikuman() {
+    const pokeReplies = [
+      "おっと…つつかないでいただこう…くすぐったいよ〜。",
+      "ぷにっ。ふかふかしてるでしょ？",
+      "あんまり押すと、中の肉汁が出ちゃうかもしれないからね〜。",
+      "おっと、今はいい感じに温まってるよ。"
     ];
-    return replies[Math.floor(Math.random() * replies.length)];
+    const msg = pokeReplies[Math.floor(Math.random() * pokeReplies.length)];
+    addMessage(msg, 'bot');
+    updateTemp(2);
   }
 
-  async function sendMessage() {
+  // 同じ返答を連続で避けるランダム選択
+  function pickUnique(list) {
+    const unused = list.filter(item => !memory.usedReplies.has(item));
+    const pool = unused.length > 0 ? unused : list;
+    if (unused.length === 0) memory.usedReplies.clear();
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    memory.usedReplies.add(chosen);
+    return chosen;
+  }
+
+  // 会話生成エンジン
+  function generateReply(rawText) {
+    const text = rawText.trim();
+    memory.turnCount++;
+    const callName = memory.userName ? `${memory.userName}、` : "";
+
+    // 1. 名前を教えてもらった時の記憶処理
+    const nameMatch = text.match(/(?:私は|僕は|俺は|オレは|名前は)?([ぁ-んァ-ヶ一-龠a-zA-Z0-9]{1,8})(?:です|だよ|っていいます|って呼んで|と申します)/);
+    if (nameMatch && !text.includes("肉まん")) {
+      memory.userName = nameMatch[1];
+      updateTemp(5);
+      return `${memory.userName}って言うんだね、覚えたよ！改めてよろしくね〜。`;
+    }
+
+    // 2. 食べられそうな時（鉄板リアクション）
+    if (/食べ|たべ|うまそう|美味し|おいし|かじ|一口|ひとくち|パク|もぐ|お腹す|おなかす/.test(text)) {
+      memory.lastTopic = "eat";
+      updateTemp(8);
+      return pickUnique([
+        "おっと…食べないでいただこう…。まだ蒸し立てで中身が熱いから、火傷しちゃうよ〜。",
+        `${callName}お腹が空いてるのかい？でも、肉まんまんは観賞用ということでひとつ…。`,
+        "おっと、危険な視線を感じるな…。近くのコンビニに仲間がいるから、そっちにしてもらえると助かるよ。"
+      ]);
+    }
+
+    // 3. 挨拶
+    if (/^(こんにちは|こんばんは|おはよう|やあ|ハロー|ども|よっ|おっす)/.test(text)) {
+      updateTemp(3);
+      return pickUnique([
+        `やあ${callName}！今日もいい蒸し加減だね〜。ゆっくりしていきなよ。`,
+        `おっ、いらっしゃい！ちょうどお茶でも飲もうかと思ってたところだよ。`,
+        `やあやあ、肉まんまんだよ。今日ものんびり話そうよ〜。`
+      ]);
+    }
+
+    // 4. 自己紹介・質問
+    if (/誰|だれ|名前|なまえ|何者|なにもの|中身|なかみ|性格/.test(text)) {
+      updateTemp(4);
+      return pickUnique([
+        "肉まんまんだよ。見た目はふかふかだけど、中身はけっこう熱いんだよね。",
+        "中身はジューシーな肉あんだよ。普段はのんびりしてるけど、熱い気持ちもちゃんと詰まってるんだ。",
+        "一応、こう見えて手足が生えてるからね。散歩くらいならできるんだよ〜。"
+      ]);
+    }
+
+    // 5. 熱い話・夢・応援・頑張る話（温度が大きく上がる）
+    if (/頑張|がんば|夢|ゆめ|目標|応援|おうえん|熱い|あつい|好き|すき|最高|楽しい|たのしい|やる気/.test(text)) {
+      memory.lastTopic = "hot";
+      updateTemp(12);
+      return pickUnique([
+        `${callName}そういう熱い話、嫌いじゃないな！中身までぐつぐつ温まってきたよ。全力で応援するからね！`,
+        "いいじゃん、すごく素敵だと思うよ！応援してるから、自分のペースで突き進みなよ〜！",
+        "おおっ、なんだかこっちまで湯気が増えてきた！熱い気持ちがあるっていいことだよね。"
+      ]);
+    }
+
+    // 6. 疲れ・悩み・落ち込み（優しく温める）
+    if (/疲|つか|眠|ねむ|つら|辛|しんど|悲|かな|嫌|いや|ダメ|だめ|無理|むり/.test(text)) {
+      memory.lastTopic = "tired";
+      updateTemp(5);
+      return pickUnique([
+        `${callName}それはおつかれさま…。無理は禁物だよ。とりあえず深呼吸して、ふかふかっと一息つこう。`,
+        "そういう日もあるよね〜。焦らなくて大丈夫、温かくしてゆっくり休むのが一番だよ。",
+        "よしよし、あんまり抱え込まないでね。ここでならいつでものんびり愚痴っていいからね〜。"
+      ]);
+    }
+
+    // 7. 寒い・冷たい（温度が下がる）
+    if (/寒|さむ|冷|つめ|冬|ふゆ|氷|こおり/.test(text)) {
+      updateTemp(-12);
+      return pickUnique([
+        "ぶるっ…寒い話はちょっと苦手なんだよね。冷めると皮が硬くなっちゃうからさ〜。",
+        "うう、蒸し器に戻りたくなってきた…。もっと温かい話をしようよ〜。"
+      ]);
+    }
+
+    // 8. 質問系（〜？ / なんで / どう思う / 教えて）
+    if (/[？?]|なんで|なぜ|どう思|おしえて|教えて|どっち/.test(text)) {
+      updateTemp(3);
+      return pickUnique([
+        "うーん、そうだなぁ…ふかふか考え中だけど、直感を信じてみるのもアリだと思うよ。",
+        "難しい質問だね〜。でも、心がちょっとでも温かくなる方を選べば間違いなと思うな。",
+        `${callName}はどう思うんだい？よかったら考えを聞かせてよ〜。`
+      ]);
+    }
+
+    // 9. 短い相槌や返答へのフォロー
+    if (text.length <= 4) {
+      return pickUnique([
+        "うんうん、それでそれで？",
+        "なるほどね〜。マイペースに続けていいよ。",
+        "ふむふむ、いいテンポだね〜。"
+      ]);
+    }
+
+    // 10. 汎用的な会話（相手の言葉の一部を拾って自然に返す）
+    const shortEcho = text.length > 12 ? text.slice(0, 12) + "…" : text;
+    updateTemp(2);
+    return pickUnique([
+      `「${shortEcho}」かぁ。なんだかいい響きだね〜。もっと詳しく聞かせてよ。`,
+      `へえ〜、${callName}はそういうことを考えてたんだね。面白いな〜。`,
+      "なるほどね、そういう見方もあるのか。話してると中身がじんわり温まってくるよ。",
+      "まあまあ、焦らずのんびりいこうよ〜。そういう話、聞いてて心地いいな。"
+    ]);
+  }
+
+  function sendMessage() {
     const text = userInput.value.trim();
     if (!text) return;
 
     addMessage(text, 'user');
     userInput.value = '';
-    sendBtn.disabled = true;
-    statusText.textContent = "ぽかぽか考え中…♨️";
 
-    const apiKey = localStorage.getItem('nikuman_gemini_key');
-
-    if (!apiKey) {
-      setTimeout(() => {
-        addMessage(getFallbackReply(text), 'bot');
-        sendBtn.disabled = false;
-        statusText.textContent = "ぽかぽか蒸し上がり中…（お試しモード）";
-      }, 600);
-      return;
-    }
-
-    chatHistory.push({ role: "user", parts: [{ text: text }] });
-
-    try {
-      const endpoint = "https://googleapis.com" + apiKey;
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: chatHistory
-        })
-      });
-
-      const data = await response.json();
-      if (data.error) {
-        throw new Error(data.error.message);
-      }
-
-      const reply = data.candidates[0].content.parts[0].text;
-      chatHistory.push({ role: "model", parts: [{ text: reply }] });
+    // 少し間を置いて人間らしく返信する
+    statusText.textContent = "湯気を出しながら考え中…";
+    setTimeout(() => {
+      const reply = generateReply(text);
       addMessage(reply, 'bot');
-      statusText.textContent = "いい感じに温まってるよ！♨️";
-    } catch (err) {
-      addMessage("おっと、通信の調子が悪いみたい…APIキーが合ってるか確認してみてね！（" + err.message + "）", 'bot');
-      statusText.textContent = "ちょっと冷めちゃったかも…";
-      chatHistory.pop();
-    } finally {
-      sendBtn.disabled = false;
-      userInput.focus();
-    }
+    }, 550);
   }
 </script>
 </body>
