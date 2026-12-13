@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>肉まんまんとチャット</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif;
+    background: #fff7eb;
+    color: #4a3525;
+    display: flex;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #app {
+    width: 100%;
+    max-width: 600px;
+    height: 100vh;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 20px rgba(180, 120, 60, 0.15);
+  }
+  header {
+    background: #ff9f43;
+    color: #fff;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    font-size: 18px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    z-index: 10;
+  }
+  #api-btn {
+    background: rgba(255, 255, 255, 0.25);
+    border: 1px solid #fff;
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  #chara-area {
+    background: radial-gradient(circle, #fffdf9 0%, #ffe8cc 100%);
+    padding: 15px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-bottom: 2px dashed #ffd8a8;
+    position: relative;
+  }
+  .steam-container {
+    position: relative;
+    width: 130px;
+    height: 120px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #nikuman-svg {
+    width: 120px;
+    height: 110px;
+    animation: howahowa 2.6s ease-in-out infinite;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+  }
+  @keyframes howahowa {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(-4px) scale(1.02, 0.98); }
+  }
+  .steam {
+    position: absolute;
+    top: -10px;
+    width: 8px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 10px;
+    filter: blur(2px);
+    animation: steamUp 2.2s infinite ease-out;
+  }
+  .steam:nth-child(1) { left: 35px; animation-delay: 0s; }
+  .steam:nth-child(2) { left: 60px; animation-delay: 0.7s; }
+  .steam:nth-child(3) { left: 85px; animation-delay: 1.4s; }
+  @keyframes steamUp {
+    0% { transform: translateY(5px) scale(0.8); opacity: 0; }
+    50% { opacity: 0.85; }
+    100% { transform: translateY(-25px) scale(1.3); opacity: 0; }
+  }
+  #status-text {
+    font-size: 12px;
+    color: #d97724;
+    margin-top: 4px;
+    font-weight: bold;
+  }
+  #chat-box {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #fffcf7;
+  }
+  .msg {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.5;
+    word-wrap: break-word;
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: #ffffff;
+    border: 2px solid #ffd8a8;
+    border-bottom-left-radius: 4px;
+    color: #4a3525;
+  }
+  .msg.user {
+    align-self: flex-end;
+    background: #ff9f43;
+    color: #ffffff;
+    border-bottom-right-radius: 4px;
+  }
+  #input-area {
+    display: flex;
+    padding: 10px;
+    background: #fff;
+    border-top: 1px solid #ffe8cc;
+    gap: 8px;
+  }
+  #user-input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 2px solid #ffd8a8;
+    border-radius: 20px;
+    font-size: 15px;
+    outline: none;
+    font-family: inherit;
+  }
+  #user-input:focus { border-color: #ff9f43; }
+  #send-btn {
+    background: #ff6b6b;
+    color: #fff;
+    border: none;
+    padding: 0 20px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  #send-btn:disabled { background: #ccc; }
+  #modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-content {
+    background: #fff;
+    padding: 20px;
+    border-radius: 15px;
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+  }
+  .modal-content input {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+  }
+  .modal-content button {
+    padding: 8px 16px;
+    margin: 5px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <span>🥟 肉まんまんチャット</span>
+    <button id="api-btn" onclick="openModal()">⚙️ AIキー設定</button>
+  </header>
+
+  <div id="chara-area">
+    <div class="steam-container">
+      <div class="steam"></div>
+      <div class="steam"></div>
+      <div class="steam"></div>
+      <svg id="nikuman-svg" viewBox="0 0 240 200" xmlns="http://w3.org">
+        <ellipse cx="28" cy="145" rx="22" ry="18" fill="#ffffff" stroke="#111" stroke-width="4"/>
+        <ellipse cx="212" cy="128" rx="18" ry="20" fill="#ffffff" stroke="#111" stroke-width="4"/>
+        <ellipse cx="85" cy="172" rx="20" ry="18" fill="#ffffff" stroke="#111" stroke-width="4"/>
+        <ellipse cx="155" cy="168" rx="22" ry="17" fill="#ffffff" stroke="#111" stroke-width="4"/>
+        <path d="M 105 12 C 70 45, 35 100, 42 135 C 48 162, 195 162, 200 132 C 206 98, 160 40, 105 12 Z" fill="#ffffff" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M 102 15 Q 98 40 104 65" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 112 18 Q 112 45 117 70" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 124 23 Q 128 48 133 72" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 72 95 Q 88 80 104 94" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 124 91 Q 140 76 156 90" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 92 115 Q 118 122 140 106 Q 134 138 106 135 Q 94 132 92 115 Z" fill="#ffffff" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div id="status-text">ぽかぽか蒸し上がり中…</div>
+  </div>
+  <div id="chat-box">
+    <div class="msg bot">やあ、肉まんまんだよ！ふかふかしてるけど、中身はけっこう熱いんだ。ゆっくり話そうよ〜。</div>
+  </div>
+
+  <div id="input-area">
+    <input type="text" id="user-input" placeholder="肉まんまんに話しかける..." onkeypress="if(event.key==='Enter') sendMessage()">
+    <button id="send-btn" onclick="sendMessage()">送信</button>
+  </div>
+</div>
+
+<div id="modal">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">Gemini APIキー設定</h3>
+    <p style="font-size:13px; color:#666; text-align:left;">
+      Google AI Studioで取得したAPIキーを入力すると、肉まんまんが本物のAIで自由に会話できるようになります！（キーはこの端末のブラウザ内にのみ保存されます）
+    </p>
+    <input type="password" id="api-key-input" placeholder="AIzaSy...">
+    <div>
+      <button style="background:#ff9f43; color:#fff;" onclick="saveApiKey()">保存する</button>
+      <button style="background:#eee; color:#333;" onclick="closeModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SYSTEM_PROMPT = `
+あなたは「肉まんまん」というオリジナルキャラクターです。
+以下の設定を守ってユーザーと楽しく会話してください。
+
+【キャラクター設定】
+- 名前：肉まんまん
+- 見た目：真っ白でふっくらした肉まんに、丸い手足がついている。いつもニコニコ笑顔。
+- 性格：クールぶったり気取ったりせず、ニコニコしていて親しみやすいのんびり屋。マイペースでお茶目なところがあり、基本は穏やかで優しいが、応援したいときや楽しい話題のときは「いいじゃん！応援するよ！」「中身がアツくなってきた！」と素直に熱くなる。
+- 一人称：普段は一人称をほとんど言わない（「肉まんまんだよ！」「〜なんだ」「〜だよ」など）。どうしても必要なときだけ「オレ」を使う。（「オイラ」「僕」「私」は使わない）
+- 口調とセリフの例：
+  ・気さくで柔らかいタメ口。ときどきユーモアのある言い回しをする。
+  ・例：「やあ、肉まんまんだよ！」「おっと…食べないでいただこう…」「ふかふかだけど、中身はけっこう熱いんだ」「いいね〜！そういうの好きだよ！」「まあまあ、のんびりいこうよ〜」
+  ・※語尾に「〜だぜ」「〜ホワ〜」はつけない。
+- 返答の長さ：チャットなので1〜3文程度で、テンポよく親しみを込めて返答すること。
+`;
+
+  let chatHistory = [];
+  const chatBox = document.getElementById('chat-box');
+  const userInput = document.getElementById('user-input');
+  const sendBtn = document.getElementById('send-btn');
+  const statusText = document.getElementById('status-text');
+
+  window.onload = () => {
+    const savedKey = localStorage.getItem('nikuman_gemini_key');
+    if (savedKey) {
+      document.getElementById('api-key-input').value = savedKey;
+      statusText.textContent = "AIモード準備OK！いつでも話しかけてね";
+    } else {
+      statusText.textContent = "お試しモード中（右上の⚙️からAIキーを設定できるよ）";
+    }
+  };
+
+  function openModal() {
+    document.getElementById('modal').style.display = 'flex';
+  }
+  function closeModal() {
+    document.getElementById('modal').style.display = 'none';
+  }
+  function saveApiKey() {
+    const key = document.getElementById('api-key-input').value.trim();
+    if (key) {
+      localStorage.setItem('nikuman_gemini_key', key);
+      statusText.textContent = "AIキー保存完了！いっぱい話そうよ〜";
+    } else {
+      localStorage.removeItem('nikuman_gemini_key');
+      statusText.textContent = "お試しモードに戻ったよ";
+    }
+    closeModal();
+  }
+
+  function addMessage(text, sender) {
+    const div = document.createElement('div');
+    div.className = `msg ${sender}`;
+    div.textContent = text;
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  function getFallbackReply(text) {
+    if (text.includes('食べ') || text.includes('うまそう') || text.includes('美味し')) {
+      return "おっと…食べないでいただこう…。まだ蒸し立てで中身がアツアツだから、火傷しちゃうよ〜。";
+    }
+    if (text.includes('頑張') || text.includes('夢') || text.includes('熱')) {
+      return "いいね〜！そういうの聞くと、こっちまで中身がアツくなってくるよ！全力で応援するからね！";
+    }
+    if (text.includes('疲') || text.includes('眠') || text.includes('つら')) {
+      return "おつかれさま〜。無理しないで、温かいものでも飲んでふかふかっと休もうよ。";
+    }
+    if (text.includes('誰') || text.includes('名前')) {
+      return "肉まんまんだよ！見ての通り、ニコニコの肉まんだ。よろしくね〜！";
+    }
+    const replies = [
+      "今日もぽかぽかしてて気持ちいいな〜。そっちはどう？",
+      "へえ〜、それ面白いね！もっと聞かせてよ！",
+      "ふかふか〜っとのんびりいこうよ。焦らなくて大丈夫だからね。",
+      "（※右上の「⚙️ AIキー設定」にGeminiのAPIキーを入れると、もっと自由に会話できるよ！）"
+    ];
+    return replies[Math.floor(Math.random() * replies.length)];
+  }
+
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    addMessage(text, 'user');
+    userInput.value = '';
+    sendBtn.disabled = true;
+    statusText.textContent = "ぽかぽか考え中…♨️";
+
+    const apiKey = localStorage.getItem('nikuman_gemini_key');
+
+    if (!apiKey) {
+      setTimeout(() => {
+        addMessage(getFallbackReply(text), 'bot');
+        sendBtn.disabled = false;
+        statusText.textContent = "ぽかぽか蒸し上がり中…（お試しモード）";
+      }, 600);
+      return;
+    }
+
+    chatHistory.push({ role: "user", parts: [{ text: text }] });
+
+    try {
+      const endpoint = "https://googleapis.com" + apiKey;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: chatHistory
+        })
+      });
+
+      const data = await response.json();
+      if (data.error) {
+        throw new Error(data.error.message);
+      }
+
+      const reply = data.candidates[0].content.parts[0].text;
+      chatHistory.push({ role: "model", parts: [{ text: reply }] });
+      addMessage(reply, 'bot');
+      statusText.textContent = "いい感じに温まってるよ！♨️";
+    } catch (err) {
+      addMessage("おっと、通信の調子が悪いみたい…APIキーが合ってるか確認してみてね！（" + err.message + "）", 'bot');
+      statusText.textContent = "ちょっと冷めちゃったかも…";
+      chatHistory.pop();
+    } finally {
+      sendBtn.disabled = false;
+      userInput.focus();
+    }
+  }
+</script>
+</body>
+</html>
