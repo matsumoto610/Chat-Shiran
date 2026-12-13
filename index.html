@@ -6,34 +6,39 @@
 <title>肉まんまんとチャット</title>
 <style>
   * { box-sizing: border-box; }
-  body {
+  html, body {
     margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
     font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif;
     background: #fff7eb;
     color: #4a3525;
     display: flex;
     justify-content: center;
-    height: 100vh;
     overflow: hidden;
   }
   #app {
     width: 100%;
     max-width: 600px;
-    height: 100vh;
+    height: 100%;
+    height: 100dvh;
     background: #ffffff;
     display: flex;
     flex-direction: column;
     box-shadow: 0 0 20px rgba(180, 120, 60, 0.15);
   }
   header {
+    flex-shrink: 0;
     background: #ff9f43;
     color: #fff;
-    padding: 12px 16px;
+    padding: 10px 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-weight: bold;
-    font-size: 18px;
+    font-size: 16px;
     box-shadow: 0 2px 5px rgba(0,0,0,0.1);
     z-index: 10;
   }
@@ -44,8 +49,9 @@
     font-size: 12px;
   }
   #chara-area {
+    flex-shrink: 0;
     background: radial-gradient(circle, #fffdf9 0%, #ffe8cc 100%);
-    padding: 15px 10px 10px;
+    padding: 10px 10px 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -58,16 +64,16 @@
   }
   .steam-container {
     position: relative;
-    width: 130px;
-    height: 120px;
+    width: 110px;
+    height: 95px;
     display: flex;
     justify-content: center;
     align-items: center;
     cursor: pointer;
   }
   #nikuman-svg {
-    width: 120px;
-    height: 110px;
+    width: 100px;
+    height: 90px;
     animation: howahowa 2.6s ease-in-out infinite;
     filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
     transition: transform 0.15s;
@@ -81,39 +87,40 @@
   }
   .steam {
     position: absolute;
-    top: -10px;
-    width: 8px;
-    height: 20px;
+    top: -8px;
+    width: 7px;
+    height: 16px;
     background: rgba(255, 255, 255, 0.85);
     border-radius: 10px;
     filter: blur(2px);
     animation: steamUp 2.2s infinite ease-out;
   }
-  .steam:nth-child(1) { left: 35px; animation-delay: 0s; }
-  .steam:nth-child(2) { left: 60px; animation-delay: 0.7s; }
-  .steam:nth-child(3) { left: 85px; animation-delay: 1.4s; }
+  .steam:nth-child(1) { left: 30px; animation-delay: 0s; }
+  .steam:nth-child(2) { left: 52px; animation-delay: 0.7s; }
+  .steam:nth-child(3) { left: 74px; animation-delay: 1.4s; }
   @keyframes steamUp {
     0% { transform: translateY(5px) scale(0.8); opacity: 0; }
-    50% { opacity: 0.9; }
-    100% { transform: translateY(-25px) scale(1.3); opacity: 0; }
+    50% { opacity: 0.85; }
+    100% { transform: translateY(-20px) scale(1.3); opacity: 0; }
   }
   #status-text {
-    font-size: 12px;
+    font-size: 11px;
     color: #d97724;
-    margin-top: 4px;
+    margin-top: 2px;
     font-weight: bold;
   }
   #chat-box {
     flex: 1;
-    padding: 15px;
+    min-height: 0;
+    padding: 12px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     background: #fffcf7;
   }
   .msg {
-    max-width: 80%;
+    max-width: 82%;
     padding: 10px 14px;
     border-radius: 18px;
     font-size: 15px;
@@ -134,27 +141,34 @@
     border-bottom-right-radius: 4px;
   }
   #input-area {
+    flex-shrink: 0;
     display: flex;
     padding: 10px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
     background: #fff;
-    border-top: 1px solid #ffe8cc;
+    border-top: 2px solid #ffd8a8;
     gap: 8px;
+    z-index: 20;
   }
   #user-input {
     flex: 1;
+    min-width: 0;
     padding: 10px 14px;
     border: 2px solid #ffd8a8;
     border-radius: 20px;
-    font-size: 15px;
+    font-size: 16px;
     outline: none;
     font-family: inherit;
+    background: #fff;
+    color: #333;
   }
   #user-input:focus { border-color: #ff9f43; }
   #send-btn {
+    flex-shrink: 0;
     background: #ff6b6b;
     color: #fff;
     border: none;
-    padding: 0 20px;
+    padding: 0 18px;
     border-radius: 20px;
     font-weight: bold;
     font-size: 15px;
@@ -196,7 +210,7 @@
   </div>
 
   <div id="input-area">
-    <input type="text" id="user-input" placeholder="肉まんまんに話しかける..." onkeypress="if(event.key==='Enter') sendMessage()">
+    <input type="text" id="user-input" placeholder="肉まんまんに話しかける..." onkeydown="if(event.key==='Enter') sendMessage()">
     <button id="send-btn" onclick="sendMessage()">送信</button>
   </div>
 </div>
@@ -208,10 +222,9 @@
   const tempBadge = document.getElementById('temp-badge');
   const charaArea = document.getElementById('chara-area');
 
-  // 肉まんまんの記憶と状態
   let memory = {
     userName: "",
-    temp: 65, // 温度（65℃〜100℃）
+    temp: 65,
     lastTopic: "",
     turnCount: 0,
     usedReplies: new Set()
@@ -242,7 +255,6 @@
     chatBox.scrollTop = chatBox.scrollHeight;
   }
 
-  // 肉まんまんをタップ（つつく）した時の反応
   function pokeNikuman() {
     const pokeReplies = [
       "おっと…つつかないでいただこう…くすぐったいよ〜。",
@@ -255,7 +267,6 @@
     updateTemp(2);
   }
 
-  // 同じ返答を連続で避けるランダム選択
   function pickUnique(list) {
     const unused = list.filter(item => !memory.usedReplies.has(item));
     const pool = unused.length > 0 ? unused : list;
@@ -265,13 +276,11 @@
     return chosen;
   }
 
-  // 会話生成エンジン
   function generateReply(rawText) {
     const text = rawText.trim();
     memory.turnCount++;
     const callName = memory.userName ? `${memory.userName}、` : "";
 
-    // 1. 名前を教えてもらった時の記憶処理
     const nameMatch = text.match(/(?:私は|僕は|俺は|オレは|名前は)?([ぁ-んァ-ヶ一-龠a-zA-Z0-9]{1,8})(?:です|だよ|っていいます|って呼んで|と申します)/);
     if (nameMatch && !text.includes("肉まん")) {
       memory.userName = nameMatch[1];
@@ -279,7 +288,6 @@
       return `${memory.userName}って言うんだね、覚えたよ！改めてよろしくね〜。`;
     }
 
-    // 2. 食べられそうな時（鉄板リアクション）
     if (/食べ|たべ|うまそう|美味し|おいし|かじ|一口|ひとくち|パク|もぐ|お腹す|おなかす/.test(text)) {
       memory.lastTopic = "eat";
       updateTemp(8);
@@ -290,7 +298,6 @@
       ]);
     }
 
-    // 3. 挨拶
     if (/^(こんにちは|こんばんは|おはよう|やあ|ハロー|ども|よっ|おっす)/.test(text)) {
       updateTemp(3);
       return pickUnique([
@@ -300,7 +307,6 @@
       ]);
     }
 
-    // 4. 自己紹介・質問
     if (/誰|だれ|名前|なまえ|何者|なにもの|中身|なかみ|性格/.test(text)) {
       updateTemp(4);
       return pickUnique([
@@ -310,7 +316,6 @@
       ]);
     }
 
-    // 5. 熱い話・夢・応援・頑張る話（温度が大きく上がる）
     if (/頑張|がんば|夢|ゆめ|目標|応援|おうえん|熱い|あつい|好き|すき|最高|楽しい|たのしい|やる気/.test(text)) {
       memory.lastTopic = "hot";
       updateTemp(12);
@@ -321,7 +326,6 @@
       ]);
     }
 
-    // 6. 疲れ・悩み・落ち込み（優しく温める）
     if (/疲|つか|眠|ねむ|つら|辛|しんど|悲|かな|嫌|いや|ダメ|だめ|無理|むり/.test(text)) {
       memory.lastTopic = "tired";
       updateTemp(5);
@@ -332,7 +336,6 @@
       ]);
     }
 
-    // 7. 寒い・冷たい（温度が下がる）
     if (/寒|さむ|冷|つめ|冬|ふゆ|氷|こおり/.test(text)) {
       updateTemp(-12);
       return pickUnique([
@@ -341,17 +344,15 @@
       ]);
     }
 
-    // 8. 質問系（〜？ / なんで / どう思う / 教えて）
     if (/[？?]|なんで|なぜ|どう思|おしえて|教えて|どっち/.test(text)) {
       updateTemp(3);
       return pickUnique([
         "うーん、そうだなぁ…ふかふか考え中だけど、直感を信じてみるのもアリだと思うよ。",
-        "難しい質問だね〜。でも、心がちょっとでも温かくなる方を選べば間違いなと思うな。",
+        "難しい質問だね〜。でも、心がちょっとでも温かくなる方を選べば間違いないと思うな。",
         `${callName}はどう思うんだい？よかったら考えを聞かせてよ〜。`
       ]);
     }
 
-    // 9. 短い相槌や返答へのフォロー
     if (text.length <= 4) {
       return pickUnique([
         "うんうん、それでそれで？",
@@ -360,7 +361,6 @@
       ]);
     }
 
-    // 10. 汎用的な会話（相手の言葉の一部を拾って自然に返す）
     const shortEcho = text.length > 12 ? text.slice(0, 12) + "…" : text;
     updateTemp(2);
     return pickUnique([
@@ -378,11 +378,11 @@
     addMessage(text, 'user');
     userInput.value = '';
 
-    // 少し間を置いて人間らしく返信する
     statusText.textContent = "湯気を出しながら考え中…";
     setTimeout(() => {
       const reply = generateReply(text);
       addMessage(reply, 'bot');
+      updateTemp(0);
     }, 550);
   }
 </script>
