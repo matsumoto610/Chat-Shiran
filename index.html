@@ -2,42 +2,46 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>肉まんまんとチャット</title>
   <style>
     * {
       box-sizing: border-box;
     }
-    body {
+    html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      height: 100%;
       background-color: #fdf4e7;
       font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
       color: #4a3728;
       display: flex;
       justify-content: center;
-      height: 100vh;
+      overflow: hidden; /* 画面全体の不要なスクロールを防止 */
     }
     .app-container {
       width: 100%;
-      max-width: 720px;
-      height: 100%;
+      max-width: 680px;
+      height: 100dvh; /* スマホのアドレスバーを考慮した正確な画面高さ */
+      max-height: 100vh;
       background-color: #ffffff;
       display: flex;
       flex-direction: column;
       box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
     }
     header {
+      flex-shrink: 0;
       background-color: #f58a2c;
       color: #ffffff;
-      padding: 12px 18px;
+      padding: 10px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       transition: background-color 0.3s;
     }
     .header-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       display: flex;
       align-items: center;
@@ -45,15 +49,16 @@
     }
     .temp-badge {
       background-color: rgba(255, 255, 255, 0.28);
-      padding: 4px 12px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: bold;
     }
     .character-stage {
+      flex-shrink: 0;
       background: linear-gradient(180deg, #fffbf4 0%, #fde7c6 100%);
       border-bottom: 1px solid #f0d9b8;
-      padding: 14px 16px 12px;
+      padding: 8px 12px;
       text-align: center;
       cursor: pointer;
       user-select: none;
@@ -64,8 +69,8 @@
       border-bottom-color: #f5a898;
     }
     .nikuman-svg {
-      width: 125px;
-      height: 98px;
+      width: 92px;
+      height: 72px;
       transition: transform 0.1s ease;
       display: inline-block;
       overflow: visible;
@@ -74,26 +79,27 @@
       transform: scale(1.22, 0.78);
     }
     .stage-caption {
-      margin-top: 4px;
-      font-size: 12px;
+      margin-top: 2px;
+      font-size: 11px;
       color: #7c5e49;
       font-weight: bold;
     }
     #chat-box {
       flex: 1;
+      min-height: 0; /* flex内で正しくスクロールさせるための重要指定 */
       overflow-y: auto;
-      padding: 18px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       background-color: #ffffff;
     }
     .message {
-      max-width: 78%;
-      padding: 12px 16px;
+      max-width: 80%;
+      padding: 10px 14px;
       border-radius: 14px;
-      font-size: 14.5px;
-      line-height: 1.6;
+      font-size: 14px;
+      line-height: 1.5;
       word-wrap: break-word;
     }
     .bot-msg {
@@ -110,19 +116,20 @@
       color: #3e2d20;
     }
     .input-area {
+      flex-shrink: 0;
       border-top: 1px solid #f0e2d0;
-      padding: 12px 16px;
+      padding: 10px 12px;
       background-color: #ffffff;
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
     }
     #user-input {
       flex: 1;
-      padding: 12px 14px;
+      padding: 10px 12px;
       border: 1px solid #dcd0c0;
       border-radius: 10px;
-      font-size: 15px;
+      font-size: 16px; /* iOSでズームされないサイズ */
       outline: none;
       color: #3e2d20;
     }
@@ -133,11 +140,12 @@
       background-color: #ef6c6c;
       color: #ffffff;
       border: none;
-      padding: 12px 20px;
+      padding: 10px 18px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: bold;
       cursor: pointer;
+      white-space: nowrap;
     }
     #send-btn:disabled {
       background-color: #cccccc;
@@ -154,41 +162,24 @@
   </header>
 
   <div class="character-stage" id="nikuman-tap">
-    <!-- 元画像（image_KWVLQ9.png）を忠実にトレースしたSVG -->
     <svg class="nikuman-svg" viewBox="0 0 260 205" xmlns="http://w3.org">
-      <!-- 左手 -->
-      <path d="M 48 135 C 24 128, 6 144, 10 164 C 13 179, 34 182, 46 172 C 53 165, 55 145, 48 135 Z"
-            fill="#ffffff" stroke="#111111" stroke-width="3.2" stroke-linejoin="round"/>
-      <!-- 右手 -->
-      <path d="M 218 112 C 204 114, 198 132, 206 145 C 214 156, 236 150, 241 134 C 245 119, 232 109, 218 112 Z"
-            fill="#ffffff" stroke="#111111" stroke-width="3.2" stroke-linejoin="round"/>
-      <!-- 左足 -->
-      <path d="M 94 156 C 78 158, 74 176, 80 189 C 86 200, 106 198, 113 185 C 119 172, 110 155, 94 156 Z"
-            fill="#ffffff" stroke="#111111" stroke-width="3.2" stroke-linejoin="round"/>
-      <!-- 右足 -->
-      <path d="M 168 150 C 152 152, 148 170, 154 183 C 160 194, 182 192, 189 179 C 195 166, 184 149, 168 150 Z"
-            fill="#ffffff" stroke="#111111" stroke-width="3.2" stroke-linejoin="round"/>
-      <!-- 肉まんまん本体 -->
-      <path d="M 124 8 C 136 8, 166 36, 188 74 C 206 104, 212 132, 194 146 C 176 158, 86 164, 62 150 C 42 138, 48 106, 70 72 C 92 38, 114 8, 124 8 Z"
-            fill="#ffffff" stroke="#111111" stroke-width="3.4" stroke-linejoin="round"/>
-      <!-- てっぺんの3本のヒダ線 -->
+      <path d="M 48 135 C 24 128, 6 144, 10 164 C 13 179, 34 182, 46 172 C 53 165, 55 145, 48 135 Z" fill="#ffffff" stroke="#111111" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M 218 112 C 204 114, 198 132, 206 145 C 214 156, 236 150, 241 134 C 245 119, 232 109, 218 112 Z" fill="#ffffff" stroke="#111111" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M 94 156 C 78 158, 74 176, 80 189 C 86 200, 106 198, 113 185 C 119 172, 110 155, 94 156 Z" fill="#ffffff" stroke="#111111" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M 168 150 C 152 152, 148 170, 154 183 C 160 194, 182 192, 189 179 C 195 166, 184 149, 168 150 Z" fill="#ffffff" stroke="#111111" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M 124 8 C 136 8, 166 36, 188 74 C 206 104, 212 132, 194 146 C 176 158, 86 164, 62 150 C 42 138, 48 106, 70 72 C 92 38, 114 8, 124 8 Z" fill="#ffffff" stroke="#111111" stroke-width="3.4" stroke-linejoin="round"/>
       <path d="M 118 12 Q 116 38 122 62" fill="none" stroke="#111111" stroke-width="3" stroke-linecap="round"/>
       <path d="M 130 10 Q 130 35 134 56" fill="none" stroke="#111111" stroke-width="3" stroke-linecap="round"/>
       <path d="M 143 16 Q 147 42 154 66" fill="none" stroke="#111111" stroke-width="3" stroke-linecap="round"/>
-      <!-- 左目 -->
       <path d="M 80 104 Q 95 92 112 103" fill="none" stroke="#111111" stroke-width="3" stroke-linecap="round"/>
-      <!-- 右目 -->
       <path d="M 125 99 Q 140 81 158 93" fill="none" stroke="#111111" stroke-width="3" stroke-linecap="round"/>
-      <!-- ニヤッと笑う口 -->
-      <path d="M 98 126 Q 124 128 144 106 Q 149 128 128 136 Q 110 140 98 126 Z"
-            fill="#ffffff" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M 98 126 Q 124 128 144 106 Q 149 128 128 136 Q 110 140 98 126 Z" fill="#ffffff" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
     </svg>
-
     <div class="stage-caption" id="stage-caption">蒸し器でAIを準備中…（初回のみ少し待ちます）</div>
   </div>
 
   <div id="chat-box">
-    <div class="message bot-msg">やあ、肉まんまんだよ。今、蒸し器で頭をふかふかに温めてるからちょっと待っててね〜。</div>
+    <div class="message bot-msg">やあ、肉まんまんだよ。ふかふかしてるけど、中身はけっこう熱いんだ。今AIを温めてるから少し待っててね〜。</div>
   </div>
 
   <div class="input-area">
@@ -219,10 +210,10 @@
 
   function getSystemPrompt() {
     const heatNote = temp >= 85
-      ? "現在あなたはつつかれすぎて85℃以上のアツアツ状態です。少し熱血でテンション高めになって話してください。"
-      : "現在あなたは65〜84℃のぽかぽか状態です。優しく穏やかに話してください。";
+      ? "現在85℃以上のアツアツ状態です。少し熱血でテンション高めに話してください。"
+      : "現在ぽかぽか状態です。優しく穏やかに話してください。";
 
-    return `あなたは「肉まんまん」というキャラクターです。見た目はふかふかですが中身は熱い心を持っています。語尾は「〜だよ」「〜だね」「〜なんだ」など優しく親しみやすい口調で、${heatNote} 返答は2文以内の短い日本語で返してください。`;
+    return `あなたは「肉まんまん」というキャラクターです。見た目はふかふかですが中身は熱い心を持っています。語尾は「〜だよ」「〜だね」「〜なんだ」など優しい口調で、${heatNote} 返答は2文以内の短い日本語で返してください。`;
   }
 
   let conversationHistory = [
@@ -257,15 +248,16 @@
 
   async function initAI() {
     try {
+      // 超軽量モデル（SmolLM2-360M / 約200MB未満）で初回ロード時間を大幅短縮
       generator = await pipeline(
         'text-generation',
-        'onnx-community/Qwen2.5-0.5B-Instruct',
+        'HuggingFaceTB/SmolLM2-360M-Instruct',
         {
           dtype: 'q4',
           progress_callback: (info) => {
             if (info.status === 'progress') {
               const percent = Math.round(info.progress);
-              stageCaption.textContent = `AIを蒸し中… ${percent}%（初回のみ少し待ちます）`;
+              stageCaption.textContent = `AIを蒸し中… ${percent}%`;
             }
           }
         }
@@ -275,11 +267,11 @@
       userInput.disabled = false;
       sendBtn.disabled = false;
       userInput.placeholder = "肉まんまんに話しかける...";
-      appendMessage("お待たせ！ふかふかに蒸し上がったよ。ゆっくり話そうよ〜。", "bot");
+      appendMessage("お待たせ！蒸し上がったよ。ゆっくり話そうよ〜。", "bot");
     } catch (error) {
       console.error(error);
-      stageCaption.textContent = "端末のメモリ不足などでAIを読み込めませんでした";
-      appendMessage("ごめんね、お使いのスマホやPCだと蒸し器の容量が足りなかったみたい…", "bot");
+      stageCaption.textContent = "AIの読み込みに失敗しました";
+      appendMessage("ごめんね、蒸し器の調子が悪いみたい…再読み込みしてみてね。", "bot");
     }
   }
 
@@ -297,12 +289,12 @@
 
     const messagesToSend = [
       { role: "system", content: getSystemPrompt() },
-      ...conversationHistory.slice(-6)
+      ...conversationHistory.slice(-4)
     ];
 
     try {
       const output = await generator(messagesToSend, {
-        max_new_tokens: 80,
+        max_new_tokens: 60,
         temperature: 0.7,
         do_sample: true
       });
@@ -329,3 +321,5 @@
 
 </body>
 </html>
+
+
