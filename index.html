@@ -26,7 +26,6 @@
     #intro-logo { font-size: 48px; letter-spacing: 0.25em; animation: fade 2.5s forwards; }
     @keyframes fade { 0%{opacity:0} 30%{opacity:1} 75%{opacity:1} 100%{opacity:0} }
 
-    /* ホーム画面（文字サイズを元の大きさに戻しました） */
     #home-screen { background: #260a04; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
     .title-sub { color: #ffae42; font-size: clamp(14px, 2.2vw, 18px); letter-spacing: 0.2em; margin-bottom: 8px; }
     .title-main { font-size: clamp(34px, 6.5vw, 56px); margin: 0 0 36px; letter-spacing: 0.1em; }
@@ -139,7 +138,7 @@
 
   const TOTAL_STAGES = 20;
   let currentStage = 1;
-  let gpCooldown = 0; // 火薬樽の残りクールダウン（0なら使用可能、使うと5になる）
+  let gpCooldown = 0;
 
   const mapTrack = document.getElementById('map-track');
   mapTrack.style.width = `${TOTAL_STAGES * 100 + 100}px`;
@@ -156,11 +155,11 @@
     mapTrack.appendChild(node);
   }
 
-  // 火薬樽を弱体化（blastR: 160→115, dmg: 260→165）
+  // 火薬樽をマイルドに調整
   const WEAPONS = {
-    firecracker: { color: '#ff3b30', r: 9,  power: 1.25, blastR: 65,  dmg: 90,  g: 0.28 },
-    bomb:        { color: '#333333', r: 13, power: 1.00, blastR: 105, dmg: 150, g: 0.35 },
-    gunpowder:   { color: '#b5651d', r: 17, power: 0.85, blastR: 115, dmg: 165, g: 0.44 }
+    firecracker: { color: '#ff3b30', r: 9,  power: 1.25, blastR: 60,  dmg: 80,  g: 0.28 },
+    bomb:        { color: '#333333', r: 13, power: 1.00, blastR: 95,  dmg: 120, g: 0.35 },
+    gunpowder:   { color: '#b5651d', r: 17, power: 0.85, blastR: 110, dmg: 145, g: 0.44 }
   };
   let selectedWeapon = 'firecracker';
 
@@ -178,7 +177,10 @@
     if (gpCooldown > 0) {
       btn.classList.add('locked');
       st.textContent = `あと${gpCooldown}幕`;
-      if (selectedWeapon === 'gunpowder') selectWeapon('firecracker');
+      selectedWeapon = 'firecracker';
+      document.querySelectorAll('.weapon-btn').forEach(b => {
+        b.classList.toggle('selected', b.dataset.weapon === 'firecracker');
+      });
     } else {
       btn.classList.remove('locked');
       st.textContent = '使用可能';
@@ -284,14 +286,24 @@
   function releaseShot() {
     if (!dragging) return;
     dragging = false;
-    const w = WEAPONS[selectedWeapon];
+    const usedKey = selectedWeapon;
+    const w = WEAPONS[usedKey];
     const vx = (SLING_X - dragPos.x) * 0.21 * w.power;
     const vy = (SLING_Y - dragPos.y) * 0.21 * w.power;
     if (Math.hypot(vx, vy) > 2) {
-      proj = { x: SLING_X, y: SLING_Y, vx, vy, ...w };
+      proj = {
+        x: SLING_X,
+        y: SLING_Y,
+        vx: vx,
+        vy: vy,
+        color: w.color,
+        r: w.r,
+        blastR: w.blastR,
+        dmg: w.dmg,
+        g: w.g
+      };
       ammo--;
-      // 火薬樽を撃ったら5ステージのクールダウン発生
-      if (selectedWeapon === 'gunpowder') {
+      if (usedKey === 'gunpowder') {
         gpCooldown = 5;
         updateGpUI();
       }
@@ -322,7 +334,7 @@
       }
     }
     blocks = blocks.filter(b => b.hp > 0);
-    for (let i = 0; i < chains.length; i++) explode(chains[i].x, chains[i].y, 110, 150);
+    for (let i = 0; i < chains.length; i++) explode(chains[i].x, chains[i].y, 100, 130);
     checkState();
   }
 
@@ -332,7 +344,6 @@
     if (pct >= 80) {
       if (!stageClearedFlag) {
         stageClearedFlag = true;
-        // ステージクリアごとにクールダウンを1減らす
         if (gpCooldown > 0) {
           gpCooldown--;
           updateGpUI();
