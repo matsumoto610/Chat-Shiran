@@ -2,25 +2,28 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>本能寺ボンバー - 知らん図書</title>
   <style>
-    * { box-sizing: border-box; user-select: none; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
       margin: 0;
       background: #111;
       color: #fff;
-      font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", sans-serif;
       display: flex;
       justify-content: center;
       align-items: center;
       height: 100vh;
       overflow: hidden;
+      touch-action: none;
     }
     #app {
       position: relative;
-      width: 960px;
-      height: 540px;
+      width: 100vw;
+      max-width: 960px;
+      height: 56.25vw;
+      max-height: 540px;
       background: #1a1210;
       border: 3px solid #5c3a21;
       box-shadow: 0 0 30px rgba(0,0,0,0.9);
@@ -36,13 +39,10 @@
     }
     .screen.active { display: flex; }
 
-    /* 1. オープニング「知らん図書」 */
-    #intro-screen {
-      background: #000;
-      z-index: 100;
-    }
+    /* 1. オープニング */
+    #intro-screen { background: #000; z-index: 100; }
     #intro-logo {
-      font-size: 64px;
+      font-size: clamp(32px, 6vw, 64px);
       letter-spacing: 0.3em;
       color: #eee;
       opacity: 0;
@@ -56,19 +56,12 @@
     }
 
     /* 2. ホーム画面 */
-    #home-screen {
-      background: radial-gradient(circle at center, #4a1508 0%, #140502 100%);
-    }
-    .title-sub { color: #ffae42; font-size: 18px; letter-spacing: 0.2em; margin-bottom: 8px; }
-    .title-main {
-      font-size: 56px;
-      margin: 0 0 40px;
-      text-shadow: 0 4px 15px #ff3b00;
-      letter-spacing: 0.1em;
-    }
+    #home-screen { background: radial-gradient(circle at center, #4a1508 0%, #140502 100%); }
+    .title-sub { color: #ffae42; font-size: clamp(12px, 2vw, 18px); letter-spacing: 0.2em; margin-bottom: 8px; }
+    .title-main { font-size: clamp(28px, 5.5vw, 56px); margin: 0 0 30px; text-shadow: 0 4px 15px #ff3b00; }
     .btn {
-      padding: 14px 36px;
-      font-size: 22px;
+      padding: 12px 28px;
+      font-size: clamp(16px, 2.2vw, 22px);
       font-family: inherit;
       font-weight: bold;
       color: #fff;
@@ -76,45 +69,29 @@
       border: 2px solid #ffae42;
       border-radius: 6px;
       cursor: pointer;
-      transition: transform 0.1s, filter 0.1s;
     }
-    .btn:hover { filter: brightness(1.2); transform: scale(1.03); }
-    .btn:active { transform: scale(0.97); }
-    .btn-small { padding: 8px 16px; font-size: 15px; }
+    .btn:active { transform: scale(0.96); }
+    .btn-small { padding: 6px 12px; font-size: 14px; }
 
     /* 3. マップ画面 */
-    #map-screen {
-      background: #2b2118;
-      justify-content: flex-start;
-      padding: 20px;
-    }
-    .map-header {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
+    #map-screen { background: #2b2118; justify-content: flex-start; padding: 14px; }
+    .map-header { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     #map-scroll {
       width: 100%;
-      height: 430px;
+      flex: 1;
       overflow-x: auto;
       overflow-y: hidden;
-      background:
-        radial-gradient(circle at 20% 30%, rgba(255,140,0,0.12), transparent 40%),
-        repeating-linear-gradient(45deg, #3a2d21 0px, #3a2d21 20px, #33271c 20px, #33271c 40px);
+      touch-action: pan-x;
+      background: repeating-linear-gradient(45deg, #3a2d21 0px, #3a2d21 20px, #33271c 20px, #33271c 40px);
       border: 2px solid #8c6239;
       border-radius: 8px;
       position: relative;
     }
-    #map-track {
-      position: relative;
-      height: 100%;
-    }
+    #map-track { position: relative; height: 100%; }
     .stage-node {
       position: absolute;
-      width: 68px;
-      height: 68px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
       background: #5c190c;
       border: 3px solid #ffae42;
@@ -125,10 +102,7 @@
       align-items: center;
       cursor: pointer;
       transform: translate(-50%, -50%);
-      box-shadow: 0 4px 10px rgba(0,0,0,0.6);
-      transition: transform 0.15s;
     }
-    .stage-node:hover { transform: translate(-50%, -50%) scale(1.12); background: #8f2410; }
     .stage-node.cleared { background: #265928; border-color: #8cff8e; }
     .stage-num { font-size: 18px; font-weight: bold; }
     .stage-scale { font-size: 10px; color: #ffd280; }
@@ -140,53 +114,50 @@
 
     #hud {
       position: absolute;
-      top: 12px;
-      left: 16px;
-      right: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      pointer-events: none;
+      top: 10px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      z-index: 20;
     }
     .hud-box {
-      background: rgba(0,0,0,0.65);
-      padding: 8px 14px;
+      background: rgba(0,0,0,0.75);
+      padding: 6px 12px;
       border: 1px solid #8c6239;
       border-radius: 6px;
-      pointer-events: auto;
+      font-size: 14px;
     }
     #weapon-bar {
       position: absolute;
-      bottom: 14px;
-      left: 16px;
-      display: flex;
-      gap: 10px;
+      bottom: 10px; left: 12px;
+      display: flex; gap: 8px;
+      z-index: 30;
     }
     .weapon-btn {
-      padding: 8px 14px;
-      background: rgba(20, 15, 12, 0.85);
+      padding: 6px 10px;
+      background: rgba(20, 15, 12, 0.9);
       border: 2px solid #777;
       color: #ddd;
       border-radius: 6px;
       cursor: pointer;
       font-family: inherit;
       text-align: left;
+      font-size: 13px;
     }
     .weapon-btn.selected {
       border-color: #ffae42;
-      background: #4a1b0d;
+      background: #61200d;
       color: #fff;
-      box-shadow: 0 0 10px rgba(255, 174, 66, 0.6);
+      box-shadow: 0 0 10px rgba(255, 174, 66, 0.8);
     }
     #result-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(0,0,0,0.75);
+      background: rgba(0,0,0,0.8);
       display: none;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
+      z-index: 50;
     }
     #result-overlay.active { display: flex; }
   </style>
@@ -194,66 +165,55 @@
 <body>
 
 <div id="app">
-  <!-- 1. オープニング -->
   <div id="intro-screen" class="screen active">
     <div id="intro-logo">知らん図書</div>
   </div>
 
-  <!-- 2. ホーム画面 -->
   <div id="home-screen" class="screen">
     <div class="title-sub">天正十年 六月二日 ―― 敵は本能寺にあり</div>
     <h1 class="title-main">本能寺ぶっ飛ばし録</h1>
     <button class="btn" id="to-map-btn">合戦マップを開く</button>
   </div>
 
-  <!-- 3. マップ画面 -->
   <div id="map-screen" class="screen">
     <div class="map-header">
-      <div>
-        <strong style="font-size:22px; color:#ffae42;">進軍マップ（全20段階・スクロールで先へ）</strong>
-        <span style="font-size:13px; color:#ccc; margin-left:10px;">奥へ進むほど本能寺が巨大＆複雑化！</span>
-      </div>
+      <strong style="font-size:18px; color:#ffae42;">進軍マップ（全20段階・横スクロール）</strong>
       <button class="btn btn-small" id="back-home-btn">ホームへ</button>
     </div>
     <div id="map-scroll">
-      <div id="map-track">
-        <svg id="map-lines" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;"></svg>
-      </div>
+      <div id="map-track"></div>
     </div>
   </div>
 
-  <!-- 4. ゲームプレイ画面 -->
   <div id="game-screen" class="screen">
     <canvas id="gameCanvas" width="960" height="540"></canvas>
 
     <div id="hud">
       <div class="hud-box">
-        <strong id="stage-label">第1幕</strong> ｜ 残り弾数: <span id="ammo-label">5</span> ｜ 破壊率: <span id="destroy-label">0</span>%
+        <strong id="stage-label">第1幕</strong> ｜ 残り弾: <span id="ammo-label">5</span> ｜ 破壊: <span id="destroy-label">0</span>%
       </div>
-      <div style="display:flex; gap:8px;">
+      <div style="display:flex; gap:6px;">
         <button class="btn btn-small" id="retry-btn">やり直し</button>
         <button class="btn btn-small" id="to-map-from-game-btn">マップへ</button>
       </div>
     </div>
 
-    <!-- 投擲物の選択 -->
     <div id="weapon-bar">
-      <button class="weapon-btn selected" data-weapon="firecracker">
-        <strong>🧨 爆竹</strong><br><small>高速・連射向き / 小爆発</small>
+      <button type="button" class="weapon-btn selected" data-weapon="firecracker">
+        <strong>🧨 爆竹</strong><br><small>高速・小爆発</small>
       </button>
-      <button class="weapon-btn" data-weapon="bomb">
-        <strong>💣 爆弾</strong><br><small>標準軌道 / バランス破壊</small>
+      <button type="button" class="weapon-btn" data-weapon="bomb">
+        <strong>💣 爆弾</strong><br><small>標準・中爆発</small>
       </button>
-      <button class="weapon-btn" data-weapon="gunpowder">
-        <strong>🛢️ 火薬樽</strong><br><small>重い山なり / 超広範囲大爆発</small>
+      <button type="button" class="weapon-btn" data-weapon="gunpowder">
+        <strong>🛢️ 火薬樽</strong><br><small>山なり・大爆発</small>
       </button>
     </div>
 
-    <!-- リザルト -->
     <div id="result-overlay">
-      <h2 id="result-title" style="font-size:44px; margin:0; color:#ffae42;">本能寺 炎上！</h2>
-      <p id="result-desc" style="font-size:18px; margin:0;"></p>
-      <div style="display:flex; gap:14px;">
+      <h2 id="result-title" style="font-size:36px; margin:0; color:#ffae42;">本能寺 炎上！</h2>
+      <p id="result-desc" style="font-size:16px; margin:0;"></p>
+      <div style="display:flex; gap:12px;">
         <button class="btn" id="next-stage-btn">次の本能寺へ</button>
         <button class="btn btn-small" id="result-map-btn">マップに戻る</button>
       </div>
@@ -284,27 +244,16 @@
   let currentStage = 1;
 
   const mapTrack = document.getElementById('map-track');
-  const mapLines = document.getElementById('map-lines');
-  mapTrack.style.width = `${TOTAL_STAGES * 130 + 160}px`;
+  mapTrack.style.width = `${TOTAL_STAGES * 120 + 140}px`;
 
-  let prevX = null, prevY = null;
   for (let i = 1; i <= TOTAL_STAGES; i++) {
-    const x = 90 + (i - 1) * 130;
-    const y = 215 + Math.sin(i * 0.9) * 110;
-    if (prevX !== null) {
-      const line = document.createElementNS('http://w3.org', 'line');
-      line.setAttribute('x1', prevX); line.setAttribute('y1', prevY);
-      line.setAttribute('x2', x); line.setAttribute('y2', y);
-      line.setAttribute('stroke', '#ffae42'); line.setAttribute('stroke-width', '3');
-      line.setAttribute('stroke-dasharray', '6 6');
-      mapLines.appendChild(line);
-    }
-    prevX = x; prevY = y;
-
+    const x = 80 + (i - 1) * 120;
+    const y = 180 + Math.sin(i * 0.9) * 80;
     const node = document.createElement('div');
     node.className = 'stage-node';
     node.id = `node-${i}`;
-    node.style.left = `${x}px`; node.style.top = `${y}px`;
+    node.style.left = `${x}px`;
+    node.style.top = `${y}px`;
     const scaleText = i < 5 ? '小寺' : i < 10 ? '本堂' : i < 15 ? '大伽藍' : '要塞天守';
     node.innerHTML = `<span class="stage-num">${i}</span><span class="stage-scale">${scaleText}</span>`;
     node.onclick = () => startStage(i);
@@ -312,25 +261,26 @@
   }
 
   const WEAPONS = {
-    firecracker: { name: '爆竹', color: '#ff3b30', radius: 10, power: 1.25, blastR: 55, damage: 55, gravity: 0.28 },
-    bomb:        { name: '爆弾', color: '#333333', radius: 15, power: 1.00, blastR: 95, damage: 110, gravity: 0.35 },
-    gunpowder:   { name: '火薬樽', color: '#b5651d', radius: 20, power: 0.82, blastR: 155, damage: 200, gravity: 0.45 }
+    firecracker: { name: '爆竹', color: '#ff3b30', radius: 11, power: 1.25, blastR: 75, damage: 90, gravity: 0.28 },
+    bomb:        { name: '爆弾', color: '#333333', radius: 15, power: 1.00, blastR: 120, damage: 150, gravity: 0.35 },
+    gunpowder:   { name: '火薬樽', color: '#b5651d', radius: 20, power: 0.85, blastR: 185, damage: 260, gravity: 0.44 }
   };
   let selectedWeapon = 'firecracker';
 
   document.querySelectorAll('.weapon-btn').forEach(btn => {
-    btn.onclick = () => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
       document.querySelectorAll('.weapon-btn').forEach(b => b.classList.remove('selected'));
       btn.classList.add('selected');
       selectedWeapon = btn.dataset.weapon;
-    };
+    });
   });
 
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
   const GROUND_Y = 460;
   const SLING_X = 150;
-  const SLING_Y = 380;
+  const SLING_Y = 360;
 
   let blocks = [], particles = [], projectile = null;
   let isDragging = false, dragPos = { x: SLING_X, y: SLING_Y };
@@ -353,7 +303,7 @@
         if (stage >= 6 && (f + c) % 4 === 0) type = 'stone';
         if (stage >= 4 && (f * 3 + c) % 7 === 2) type = 'tnt';
 
-        const hp = type === 'stone' ? 180 + stage * 8 : type === 'tnt' ? 40 : 80 + stage * 4;
+        const hp = type === 'stone' ? 140 + stage * 6 : type === 'tnt' ? 30 : 65 + stage * 3;
         blocks.push({
           x: startX + offsetX + c * blockW,
           y: GROUND_Y - (f + 1) * blockH,
@@ -367,7 +317,7 @@
     blocks.push({
       x: startX - 10, y: topY - 22,
       w: cols * blockW + 20, h: 20,
-      vy: 0, hp: 100 + stage * 5, maxHp: 100 + stage * 5, type: 'roof'
+      vy: 0, hp: 80 + stage * 4, maxHp: 80 + stage * 4, type: 'roof'
     });
     initialBlockCount = blocks.length;
   }
@@ -377,7 +327,7 @@
     showScreen('game');
     document.getElementById('result-overlay').classList.remove('active');
     ammo = 4 + Math.floor(stage / 3);
-    projectile = null; particles = [];
+    projectile = null; particles = []; isDragging = false;
     buildHonnoji(stage);
     updateHUD();
     if (!running) { running = true; requestAnimationFrame(loop); }
@@ -396,48 +346,39 @@
     document.getElementById('destroy-label').textContent = pct;
     return pct;
   }
+
   function getPointerPos(e) {
     const rect = canvas.getBoundingClientRect();
-    const touch = e.touches && e.touches[0];
-    const clientX = touch ? touch.clientX : e.clientX;
-    const clientY = touch ? touch.clientY : e.clientY;
     return {
-      x: (clientX - rect.left) * (canvas.width / rect.width),
-      y: (clientY - rect.top) * (canvas.height / rect.height)
+      x: (e.clientX - rect.left) * (canvas.width / rect.width),
+      y: (e.clientY - rect.top) * (canvas.height / rect.height)
     };
   }
 
-  canvas.addEventListener('mousedown', onDown);
-  canvas.addEventListener('touchstart', onDown, { passive: true });
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('touchmove', onMove, { passive: true });
-  window.addEventListener('mouseup', onUp);
-  window.addEventListener('touchend', onUp);
-
-  function onDown(e) {
+  canvas.addEventListener('pointerdown', (e) => {
     if (!screens.game.classList.contains('active')) return;
     if (projectile || ammo <= 0) return;
     const pos = getPointerPos(e);
-    if (Math.hypot(pos.x - SLING_X, pos.y - SLING_Y) < 60) {
+    if (Math.hypot(pos.x - SLING_X, pos.y - SLING_Y) < 90) {
       isDragging = true;
       dragPos = pos;
+      canvas.setPointerCapture(e.pointerId);
     }
-  }
-
-  function onMove(e) {
+  });
+  canvas.addEventListener('pointermove', (e) => {
     if (!isDragging) return;
     const pos = getPointerPos(e);
     const dx = pos.x - SLING_X;
     const dy = pos.y - SLING_Y;
-    const dist = Math.min(110, Math.hypot(dx, dy));
+    const dist = Math.min(120, Math.hypot(dx, dy));
     const angle = Math.atan2(dy, dx);
     dragPos = {
       x: SLING_X + Math.cos(angle) * dist,
       y: SLING_Y + Math.sin(angle) * dist
     };
-  }
+  });
 
-  function onUp() {
+  function releaseShot() {
     if (!isDragging) return;
     isDragging = false;
     const w = WEAPONS[selectedWeapon];
@@ -450,6 +391,9 @@
     }
     dragPos = { x: SLING_X, y: SLING_Y };
   }
+
+  canvas.addEventListener('pointerup', releaseShot);
+  canvas.addEventListener('pointercancel', releaseShot);
 
   function explode(x, y, blastR, damage) {
     for (let i = 0; i < 28; i++) {
@@ -470,9 +414,10 @@
       const cx = b.x + b.w / 2;
       const cy = b.y + b.h / 2;
       const dist = Math.hypot(cx - x, cy - y);
-      if (dist < blastR + b.w / 2) {
-        const falloff = 1 - dist / (blastR + b.w / 2 + 20);
-        b.hp -= damage * Math.max(0.25, falloff);
+      const maxRange = blastR + b.w / 2;
+      if (dist < maxRange) {
+        const falloff = Math.max(0.35, 1 - dist / maxRange);
+        b.hp -= damage * falloff;
         if (b.hp <= 0 && b.type === 'tnt' && !b.exploded) {
           b.exploded = true;
           chainExplosions.push({ x: cx, y: cy });
@@ -481,7 +426,7 @@
     });
 
     blocks = blocks.filter(b => b.hp > 0);
-    chainExplosions.forEach(pos => explode(pos.x, pos.y, 130, 160));
+    chainExplosions.forEach(pos => explode(pos.x, pos.y, 140, 180));
     checkState();
   }
 
@@ -523,6 +468,16 @@
     ctx.lineTo(SLING_X, SLING_Y);
     ctx.stroke();
 
+    if (!projectile && ammo > 0) {
+      const w = WEAPONS[selectedWeapon];
+      const showX = isDragging ? dragPos.x : SLING_X;
+      const showY = isDragging ? dragPos.y : SLING_Y;
+      ctx.fillStyle = w.color;
+      ctx.beginPath();
+      ctx.arc(showX, showY, w.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     if (isDragging) {
       ctx.strokeStyle = '#ffae42';
       ctx.lineWidth = 3;
@@ -534,7 +489,7 @@
       const w = WEAPONS[selectedWeapon];
       const vx = (SLING_X - dragPos.x) * 0.21 * w.power;
       const vy = (SLING_Y - dragPos.y) * 0.21 * w.power;
-      ctx.fillStyle = 'rgba(255, 220, 150, 0.6)';
+      ctx.fillStyle = 'rgba(255, 220, 150, 0.7)';
       for (let t = 1; t <= 18; t++) {
         const px = SLING_X + vx * t * 2;
         const py = SLING_Y + vy * t * 2 + 0.5 * w.gravity * Math.pow(t * 2, 2);
@@ -607,7 +562,7 @@
         }
       }
 
-      if (hit || projectile.x > canvas.width + 50) {
+      if (hit || projectile.x > canvas.width + 50 || projectile.x < -50) {
         const p = projectile;
         projectile = null;
         if (hit) explode(p.x, p.y, p.blastR, p.damage);
