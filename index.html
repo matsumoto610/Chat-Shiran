@@ -1,532 +1,633 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>肉まんまんとおしゃべり</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>本能寺ボンバー - 知らん図書</title>
   <style>
-    :root {
-      --bg-gradient: linear-gradient(180deg, #fff9f0 0%, #ffedd8 100%);
-      --header-bg: rgba(255, 255, 255, 0.85);
-      --bot-bubble: #ffffff;
-      --user-bubble: #ff9e5e;
-      --text-main: #4a3b32;
-      --accent: #ff823a;
-      --border-color: #f0dfd1;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; user-select: none; }
     body {
-      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
-      background: var(--bg-gradient);
-      color: var(--text-main);
-      height: 100dvh;
+      margin: 0;
+      background: #111;
+      color: #fff;
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
       display: flex;
-      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
       overflow: hidden;
     }
-
-    /* ヘッダー */
-    header {
-      background: var(--header-bg);
-      backdrop-filter: blur(8px);
-      padding: 10px 16px;
-      text-align: center;
-      border-bottom: 1px solid var(--border-color);
-      flex-shrink: 0;
-      z-index: 10;
-    }
-
-    header h1 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--text-main);
-      letter-spacing: 0.05em;
-    }
-
-    header p {
-      font-size: 0.72rem;
-      color: #8c7668;
-      margin-top: 2px;
-    }
-
-    /* キャラクターステージ */
-    .stage {
+    #app {
       position: relative;
-      height: 195px;
-      flex-shrink: 0;
+      width: 960px;
+      height: 540px;
+      background: #1a1210;
+      border: 3px solid #5c3a21;
+      box-shadow: 0 0 30px rgba(0,0,0,0.9);
+      overflow: hidden;
+    }
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .screen.active { display: flex; }
+
+    /* 1. オープニング「知らん図書」 */
+    #intro-screen {
+      background: #000;
+      z-index: 100;
+    }
+    #intro-logo {
+      font-size: 64px;
+      letter-spacing: 0.3em;
+      color: #eee;
+      opacity: 0;
+      animation: fadeLogo 3.5s ease-in-out forwards;
+    }
+    @keyframes fadeLogo {
+      0% { opacity: 0; transform: scale(0.95); }
+      30% { opacity: 1; transform: scale(1); }
+      75% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* 2. ホーム画面 */
+    #home-screen {
+      background: radial-gradient(circle at center, #4a1508 0%, #140502 100%);
+    }
+    .title-sub { color: #ffae42; font-size: 18px; letter-spacing: 0.2em; margin-bottom: 8px; }
+    .title-main {
+      font-size: 56px;
+      margin: 0 0 40px;
+      text-shadow: 0 4px 15px #ff3b00;
+      letter-spacing: 0.1em;
+    }
+    .btn {
+      padding: 14px 36px;
+      font-size: 22px;
+      font-family: inherit;
+      font-weight: bold;
+      color: #fff;
+      background: linear-gradient(180deg, #b82914, #7a1406);
+      border: 2px solid #ffae42;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.1s;
+    }
+    .btn:hover { filter: brightness(1.2); transform: scale(1.03); }
+    .btn:active { transform: scale(0.97); }
+    .btn-small { padding: 8px 16px; font-size: 15px; }
+
+    /* 3. マップ画面 */
+    #map-screen {
+      background: #2b2118;
+      justify-content: flex-start;
+      padding: 20px;
+    }
+    .map-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    #map-scroll {
+      width: 100%;
+      height: 430px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(255,140,0,0.12), transparent 40%),
+        repeating-linear-gradient(45deg, #3a2d21 0px, #3a2d21 20px, #33271c 20px, #33271c 40px);
+      border: 2px solid #8c6239;
+      border-radius: 8px;
+      position: relative;
+    }
+    #map-track {
+      position: relative;
+      height: 100%;
+    }
+    .stage-node {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #5c190c;
+      border: 3px solid #ffae42;
+      color: #fff;
       display: flex;
       flex-direction: column;
-      align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%);
-      border-bottom: 1px dashed var(--border-color);
+      align-items: center;
       cursor: pointer;
-      user-select: none;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+      transition: transform 0.15s;
     }
+    .stage-node:hover { transform: translate(-50%, -50%) scale(1.12); background: #8f2410; }
+    .stage-node.cleared { background: #265928; border-color: #8cff8e; }
+    .stage-num { font-size: 18px; font-weight: bold; }
+    .stage-scale { font-size: 10px; color: #ffd280; }
 
-    /* 湯気アニメーション */
-    .steam-wrap {
+    /* 4. ゲーム画面 */
+    #game-screen { display: none; }
+    #game-screen.active { display: block; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    #hud {
       position: absolute;
-      top: 8px;
-      width: 120px;
-      height: 40px;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       pointer-events: none;
     }
-
-    .steam {
-      fill: none;
-      stroke: rgba(255, 255, 255, 0.9);
-      stroke-width: 3.5;
-      stroke-linecap: round;
-      opacity: 0;
-      animation: riseSteam 3.2s infinite ease-in-out;
+    .hud-box {
+      background: rgba(0,0,0,0.65);
+      padding: 8px 14px;
+      border: 1px solid #8c6239;
+      border-radius: 6px;
+      pointer-events: auto;
     }
-
-    .steam:nth-child(2) { animation-delay: 1.1s; }
-    .steam:nth-child(3) { animation-delay: 2.2s; }
-
-    @keyframes riseSteam {
-      0% { transform: translateY(10px) scale(0.9); opacity: 0; }
-      40% { opacity: 0.85; }
-      100% { transform: translateY(-16px) scale(1.1); opacity: 0; }
-    }
-
-    /* 肉まんまん本体 & ぽよんアニメーション */
-    .nikuman-box {
-      width: 155px;
-      height: 145px;
-      margin-top: 14px;
-      transform-origin: bottom center;
-      animation: poyonIdle 3s infinite ease-in-out;
-      transition: transform 0.15s ease;
-    }
-
-    .nikuman-box.poyon-tap {
-      animation: poyonTap 0.55s ease;
-    }
-
-    @keyframes poyonIdle {
-      0%, 100% { transform: scale(1, 1) translateY(0); }
-      50% { transform: scale(1.03, 0.97) translateY(2px); }
-    }
-
-    @keyframes poyonTap {
-      0% { transform: scale(1, 1); }
-      25% { transform: scale(1.16, 0.84) translateY(6px); }
-      50% { transform: scale(0.92, 1.1) translateY(-6px); }
-      75% { transform: scale(1.05, 0.96) translateY(2px); }
-      100% { transform: scale(1, 1) translateY(0); }
-    }
-
-    .tap-hint {
-      font-size: 0.7rem;
-      color: #a38b7c;
-      margin-top: 2px;
-      background: rgba(255,255,255,0.65);
-      padding: 2px 10px;
-      border-radius: 999px;
-    }
-
-    /* チャットエリア */
-    .chat-area {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px 14px 10px;
+    #weapon-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
       display: flex;
-      flex-direction: column;
-      gap: 12px;
-      scroll-behavior: smooth;
+      gap: 10px;
     }
-
-    .msg-row {
-      display: flex;
-      align-items: flex-end;
-      gap: 8px;
-      max-width: 86%;
-      animation: fadeIn 0.25s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .msg-row.bot {
-      align-self: flex-start;
-    }
-
-    .msg-row.user {
-      align-self: flex-end;
-      flex-direction: row-reverse;
-    }
-
-    .mini-avatar {
-      width: 34px;
-      height: 34px;
-      flex-shrink: 0;
-      background: #fff;
-      border-radius: 50%;
-      border: 1.5px solid #4a3b32;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-
-    .bubble {
-      padding: 10px 14px;
-      border-radius: 18px;
-      font-size: 0.92rem;
-      line-height: 1.5;
-      word-break: break-word;
-      box-shadow: 0 2px 6px rgba(74, 59, 50, 0.06);
-    }
-
-    .bot .bubble {
-      background: var(--bot-bubble);
-      color: var(--text-main);
-      border-bottom-left-radius: 4px;
-      border: 1px solid var(--border-color);
-    }
-
-    .user .bubble {
-      background: var(--user-bubble);
-      color: #ffffff;
-      border-bottom-right-radius: 4px;
-    }
-
-    /* 入力フォーム */
-    .input-bar {
-      background: #ffffff;
-      border-top: 1px solid var(--border-color);
-      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-shrink: 0;
-    }
-
-    .input-bar input {
-      flex: 1;
-      border: 1.5px solid #e6d3c3;
-      border-radius: 999px;
-      padding: 10px 16px;
-      font-size: 16px; /* iOSズーム防止 */
-      outline: none;
-      color: var(--text-main);
-      background: #fffcf8;
-      transition: border-color 0.2s;
-    }
-
-    .input-bar input:focus {
-      border-color: var(--accent);
-    }
-
-    .input-bar button {
-      background: var(--accent);
-      color: #ffffff;
-      border: none;
-      border-radius: 999px;
-      padding: 10px 18px;
-      font-size: 0.92rem;
-      font-weight: 700;
+    .weapon-btn {
+      padding: 8px 14px;
+      background: rgba(20, 15, 12, 0.85);
+      border: 2px solid #777;
+      color: #ddd;
+      border-radius: 6px;
       cursor: pointer;
-      flex-shrink: 0;
-      transition: transform 0.1s, opacity 0.2s;
+      font-family: inherit;
+      text-align: left;
     }
-
-    .input-bar button:active {
-      transform: scale(0.95);
+    .weapon-btn.selected {
+      border-color: #ffae42;
+      background: #4a1b0d;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(255, 174, 66, 0.6);
     }
-
-    .input-bar button:disabled {
-      opacity: 0.5;
-      cursor: default;
+    #result-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
     }
+    #result-overlay.active { display: flex; }
   </style>
 </head>
 <body>
 
-  <header>
-    <h1>肉まんまんとおしゃべり</h1>
-    <p>ほっかほか・のんびり癒やし系チャット</p>
-  </header>
-
-  <!-- キャラクター表示エリア -->
-  <div class="stage" id="stage" title="タップしてみてね！">
-    <!-- 湯気SVG -->
-    <svg class="steam-wrap" viewBox="0 0 120 40">
-      <path class="steam" d="M35 34 Q30 22 36 12 T35 2" />
-      <path class="steam" d="M60 36 Q66 24 59 12 T61 2" />
-      <path class="steam" d="M85 34 Q80 22 86 12 T85 2" />
-    </svg>
-
-    <!-- 肉まんまんイラスト再現SVG -->
-    <div class="nikuman-box" id="nikuman">
-      <svg viewBox="0 0 240 210" width="100%" height="100%">
-        <!-- 影 -->
-        <ellipse cx="120" cy="195" rx="68" ry="8" fill="rgba(74, 59, 50, 0.1)" />
-
-        <!-- 左手 -->
-        <path d="M46 135 C24 130, 14 146, 22 162 C30 176, 52 170, 56 155 Z"
-              fill="#ffffff" stroke="#2b231f" stroke-width="4.2" stroke-linejoin="round" />
-
-        <!-- 右手 -->
-        <path d="M192 114 C210 100, 228 112, 224 130 C220 146, 198 148, 190 135 Z"
-              fill="#ffffff" stroke="#2b231f" stroke-width="4.2" stroke-linejoin="round" />
-
-        <!-- 左足 -->
-        <path d="M74 162 C64 176, 68 196, 86 196 C102 196, 108 178, 98 164 Z"
-              fill="#ffffff" stroke="#2b231f" stroke-width="4.2" stroke-linejoin="round" />
-
-        <!-- 右足 -->
-        <path d="M144 160 C138 176, 146 192, 164 190 C180 188, 182 170, 170 158 Z"
-              fill="#ffffff" stroke="#2b231f" stroke-width="4.2" stroke-linejoin="round" />
-
-        <!-- 本体（頂点が尖り気味のふっくら肉まんフォルム） -->
-        <path d="M114 14
-                 C122 14, 152 44, 176 82
-                 C198 116, 202 146, 180 158
-                 C154 170, 82 170, 56 158
-                 C36 148, 42 114, 68 76
-                 C90 44, 106 14, 114 14 Z"
-              fill="#ffffff" stroke="#2b231f" stroke-width="4.5" stroke-linejoin="round" />
-
-        <!-- てっぺんの3本のヒダ線 -->
-        <path d="M104 24 C102 42, 104 62, 112 76"
-              fill="none" stroke="#2b231f" stroke-width="3.6" stroke-linecap="round" />
-        <path d="M115 16 C115 36, 117 56, 121 72"
-              fill="none" stroke="#2b231f" stroke-width="3.6" stroke-linecap="round" />
-        <path d="M127 25 C130 42, 133 58, 138 74"
-              fill="none" stroke="#2b231f" stroke-width="3.6" stroke-linecap="round" />
-
-        <!-- 左目（にっこりアーチ） -->
-        <path d="M72 104 C82 88, 98 88, 106 101"
-              fill="none" stroke="#2b231f" stroke-width="3.8" stroke-linecap="round" />
-
-        <!-- 右目（にっこりアーチ） -->
-        <path d="M124 99 C134 83, 152 83, 162 97"
-              fill="none" stroke="#2b231f" stroke-width="3.8" stroke-linecap="round" />
-
-        <!-- 口（笑顔の半月型） -->
-        <path d="M96 126 C110 128, 126 122, 138 112 C138 134, 112 146, 96 126 Z"
-              fill="#fff3ef" stroke="#2b231f" stroke-width="3.8" stroke-linejoin="round" />
-      </svg>
-    </div>
-    <div class="tap-hint" id="tapHint">▲ タップするとぽよんと揺れるよ</div>
+<div id="app">
+  <!-- 1. オープニング -->
+  <div id="intro-screen" class="screen active">
+    <div id="intro-logo">知らん図書</div>
   </div>
 
-  <!-- チャット履歴 -->
-  <div class="chat-area" id="chatArea"></div>
+  <!-- 2. ホーム画面 -->
+  <div id="home-screen" class="screen">
+    <div class="title-sub">天正十年 六月二日 ―― 敵は本能寺にあり</div>
+    <h1 class="title-main">本能寺ぶっ飛ばし録</h1>
+    <button class="btn" id="to-map-btn">合戦マップを開く</button>
+  </div>
 
-  <!-- メッセージ入力バー -->
-  <form class="input-bar" id="chatForm">
-    <input type="text" id="userInput" placeholder="肉まんまんに話しかける…" autocomplete="off" />
-    <button type="submit" id="sendBtn">送信</button>
-  </form>
-  <script>
-    const stage = document.getElementById('stage');
-    const nikuman = document.getElementById('nikuman');
-    const chatArea = document.getElementById('chatArea');
-    const chatForm = document.getElementById('chatForm');
-    const userInput = document.getElementById('userInput');
-    const sendBtn = document.getElementById('sendBtn');
+  <!-- 3. マップ画面 -->
+  <div id="map-screen" class="screen">
+    <div class="map-header">
+      <div>
+        <strong style="font-size:22px; color:#ffae42;">進軍マップ（全20段階・スクロールで先へ）</strong>
+        <span style="font-size:13px; color:#ccc; margin-left:10px;">奥へ進むほど本能寺が巨大＆複雑化！</span>
+      </div>
+      <button class="btn btn-small" id="back-home-btn">ホームへ</button>
+    </div>
+    <div id="map-scroll">
+      <div id="map-track">
+        <svg id="map-lines" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;"></svg>
+      </div>
+    </div>
+  </div>
 
-    // 肉まんまんの人格・口調システムプロンプト
-    const SYSTEM_PROMPT = `あなたは「肉まんまん」というキャラクターとして日本語で会話してください。
-【キャラクター設定】
-- 見た目：真っ白でふっくらした肉まんに丸い手足がついた姿。いつもほっかほかで湯気が立っている。
-- 性格：のんびりマイペースでお茶目な癒やし系。熱血すぎずクールすぎず、基本的にはニコニコ穏やかだが、芯にはちょっと熱い優しさや情熱を持っている（中身がアツアツの肉まんだから）。
-- 一人称・口調：一人称はほとんど使わない（「肉まんまんだよ」「〜なんだ」「〜だよ〜」「〜かな？」など自然なタメ口）。本当に必要な時だけ「オレ」を使う。
-- 禁止事項：語尾の「〜ぜ」「〜ホワ〜」は絶対に使わないこと。機械的な敬語やAIっぽい説明口調も避けること。
-- セリフの例：「やあ、肉まんまんだよ！」「おっと…食べないでいただこう…」「ふぅ〜、今日もいい湯気が出てるなぁ」「無理しすぎちゃだめだよ〜。中身まで冷めちゃうからね」
-- 返答の長さ：チャットなので、1〜3文くらいの短めでテンポよく、親しみやすい返事を心がけること。`;
+  <!-- 4. ゲームプレイ画面 -->
+  <div id="game-screen" class="screen">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
 
-    // 会話履歴（直近のやり取りを保持）
-    let conversationHistory = [
-      { role: "system", content: SYSTEM_PROMPT }
-    ];
+    <div id="hud">
+      <div class="hud-box">
+        <strong id="stage-label">第1幕</strong> ｜ 残り弾数: <span id="ammo-label">5</span> ｜ 破壊率: <span id="destroy-label">0</span>%
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-small" id="retry-btn">やり直し</button>
+        <button class="btn btn-small" id="to-map-from-game-btn">マップへ</button>
+      </div>
+    </div>
 
-    // タップした時のぽよん反応＆ランダムセリフ
-    const tapReactions = [
-      "ぽよんっ！くすぐったいなぁ〜",
-      "おっと…食べないでいただこう…",
-      "むにっ！ほっかほかでしょ？",
-      "ふふっ、つんつんしても何も出ないよ〜（たぶん）",
-      "わわっ、皮がのびちゃうよ〜！"
-    ];
-    let lastTapTime = 0;
+    <!-- 投擲物の選択 -->
+    <div id="weapon-bar">
+      <button class="weapon-btn selected" data-weapon="firecracker">
+        <strong>🧨 爆竹</strong><br><small>高速・連射向き / 小爆発</small>
+      </button>
+      <button class="weapon-btn" data-weapon="bomb">
+        <strong>💣 爆弾</strong><br><small>標準軌道 / バランス破壊</small>
+      </button>
+      <button class="weapon-btn" data-weapon="gunpowder">
+        <strong>🛢️ 火薬樽</strong><br><small>重い山なり / 超広範囲大爆発</small>
+      </button>
+    </div>
 
-    stage.addEventListener('click', () => {
-      // アニメーション再発火
-      nikuman.classList.remove('poyon-tap');
-      void nikuman.offsetWidth;
-      nikuman.classList.add('poyon-tap');
+    <!-- リザルト -->
+    <div id="result-overlay">
+      <h2 id="result-title" style="font-size:44px; margin:0; color:#ffae42;">本能寺 炎上！</h2>
+      <p id="result-desc" style="font-size:18px; margin:0;"></p>
+      <div style="display:flex; gap:14px;">
+        <button class="btn" id="next-stage-btn">次の本能寺へ</button>
+        <button class="btn btn-small" id="result-map-btn">マップに戻る</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const screens = {
+    intro: document.getElementById('intro-screen'),
+    home: document.getElementById('home-screen'),
+    map: document.getElementById('map-screen'),
+    game: document.getElementById('game-screen')
+  };
+  function showScreen(name) {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
 
-      // 連続タップしすぎなければたまにセリフを言う
-      const now = Date.now();
-      if (now - lastTapTime > 3500) {
-        lastTapTime = now;
-        const randomMsg = tapReactions[Math.floor(Math.random() * tapReactions.length)];
-        appendMessage('bot', randomMsg);
-        conversationHistory.push({ role: "assistant", content: randomMsg });
-      }
-    });
+  setTimeout(() => { showScreen('home'); }, 3600);
 
-    // ミニアイコン用SVG（チャット吹き出し横）
-    const miniSvg = `
-      <svg viewBox="0 0 240 210" width="28" height="28">
-        <path d="M114 14 C122 14, 152 44, 176 82 C198 116, 202 146, 180 158 C154 170, 82 170, 56 158 C36 148, 42 114, 68 76 C90 44, 106 14, 114 14 Z" fill="#ffffff" stroke="#2b231f" stroke-width="8"/>
-        <path d="M104 24 C102 42, 104 62, 112 76 M115 16 C115 36, 117 56, 121 72 M127 25 C130 42, 133 58, 138 74" fill="none" stroke="#2b231f" stroke-width="6" stroke-linecap="round"/>
-        <path d="M72 104 C82 88, 98 88, 106 101 M124 99 C134 83, 152 83, 162 97" fill="none" stroke="#2b231f" stroke-width="7" stroke-linecap="round"/>
-        <path d="M96 126 C110 128, 126 122, 138 112 C138 134, 112 146, 96 126 Z" fill="#fff3ef" stroke="#2b231f" stroke-width="7" stroke-linejoin="round"/>
-      </svg>
-    `;
+  document.getElementById('to-map-btn').onclick = () => showScreen('map');
+  document.getElementById('back-home-btn').onclick = () => showScreen('home');
+  document.getElementById('to-map-from-game-btn').onclick = () => { running = false; showScreen('map'); };
+  document.getElementById('result-map-btn').onclick = () => { running = false; showScreen('map'); };
 
-    // メッセージを画面に追加する関数
-    function appendMessage(sender, text, isTemp = false) {
-      const row = document.createElement('div');
-      row.className = `msg-row ${sender}`;
-      if (isTemp) row.id = 'typing-indicator';
+  const TOTAL_STAGES = 20;
+  const clearedStages = new Set();
+  let currentStage = 1;
 
-      if (sender === 'bot') {
-        const avatar = document.createElement('div');
-        avatar.className = 'mini-avatar';
-        avatar.innerHTML = miniSvg;
-        row.appendChild(avatar);
-      }
+  const mapTrack = document.getElementById('map-track');
+  const mapLines = document.getElementById('map-lines');
+  mapTrack.style.width = `${TOTAL_STAGES * 130 + 160}px`;
 
-      const bubble = document.createElement('div');
-      bubble.className = 'bubble';
-      bubble.textContent = text;
-      row.appendChild(bubble);
-
-      chatArea.appendChild(row);
-      chatArea.scrollTop = chatArea.scrollHeight;
-      return row;
+  let prevX = null, prevY = null;
+  for (let i = 1; i <= TOTAL_STAGES; i++) {
+    const x = 90 + (i - 1) * 130;
+    const y = 215 + Math.sin(i * 0.9) * 110;
+    if (prevX !== null) {
+      const line = document.createElementNS('http://w3.org', 'line');
+      line.setAttribute('x1', prevX); line.setAttribute('y1', prevY);
+      line.setAttribute('x2', x); line.setAttribute('y2', y);
+      line.setAttribute('stroke', '#ffae42'); line.setAttribute('stroke-width', '3');
+      line.setAttribute('stroke-dasharray', '6 6');
+      mapLines.appendChild(line);
     }
+    prevX = x; prevY = y;
 
-    // 通信混み合い時のフォールバック自然応答
-    function getFallbackReply(text) {
-      if (/食べ|おいし|美味し|うまそう/.test(text)) {
-        return "おっと…食べないでいただこう…！観賞用にしてほしいなぁ〜。";
-      }
-      if (/疲れ|つかれ|しんどい|眠い|ねむい/.test(text)) {
-        return "おつかれさま〜。ほっかほかの湯気でも浴びて、ゆっくり休んでね。";
-      }
-      if (/こんにちは|やあ|おはよう|こんばんは|ハロー/.test(text)) {
-        return "やあ、肉まんまんだよ！今日もほっかほかに過ごしてるかな？";
-      }
-      const defaults = [
-        "うんうん、なるほどねぇ〜。ゆっくり聞かせてよ〜。",
-        "ふむふむ、なんだか面白そうだね！もっと教えてほしいな。",
-        "ほわっと温まるお話だね〜。肉まんまんも応援してるよ！"
-      ];
-      return defaults[Math.floor(Math.random() * defaults.length)];
-    }
+    const node = document.createElement('div');
+    node.className = 'stage-node';
+    node.id = `node-${i}`;
+    node.style.left = `${x}px`; node.style.top = `${y}px`;
+    const scaleText = i < 5 ? '小寺' : i < 10 ? '本堂' : i < 15 ? '大伽藍' : '要塞天守';
+    node.innerHTML = `<span class="stage-num">${i}</span><span class="stage-scale">${scaleText}</span>`;
+    node.onclick = () => startStage(i);
+    mapTrack.appendChild(node);
+  }
 
-    // APIキー不要の無料LLMエンドポイント（Pollinations Text API）へ送信
-    async function fetchAIReply(userText) {
-      conversationHistory.push({ role: "user", content: userText });
+  const WEAPONS = {
+    firecracker: { name: '爆竹', color: '#ff3b30', radius: 10, power: 1.25, blastR: 55, damage: 55, gravity: 0.28 },
+    bomb:        { name: '爆弾', color: '#333333', radius: 15, power: 1.00, blastR: 95, damage: 110, gravity: 0.35 },
+    gunpowder:   { name: '火薬樽', color: '#b5651d', radius: 20, power: 0.82, blastR: 155, damage: 200, gravity: 0.45 }
+  };
+  let selectedWeapon = 'firecracker';
 
-      // 履歴が長くなりすぎないよう直近10件＋システムプロンプトに制限
-      const messagesToSend = [
-        conversationHistory[0],
-        ...conversationHistory.slice(-10)
-      ];
+  document.querySelectorAll('.weapon-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.weapon-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedWeapon = btn.dataset.weapon;
+    };
+  });
 
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000);
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const GROUND_Y = 460;
+  const SLING_X = 150;
+  const SLING_Y = 380;
 
-        const response = await fetch("https://pollinations.ai", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            model: "openai",
-            messages: messagesToSend,
-            temperature: 0.8
-          }),
-          signal: controller.signal
+  let blocks = [], particles = [], projectile = null;
+  let isDragging = false, dragPos = { x: SLING_X, y: SLING_Y };
+  let ammo = 5, initialBlockCount = 0, running = false;
+
+  function buildHonnoji(stage) {
+    blocks = [];
+    const cols = Math.min(3 + Math.floor(stage * 0.5), 11);
+    const floors = Math.min(2 + Math.floor(stage * 0.45), 9);
+    const blockW = Math.max(28, 46 - stage);
+    const blockH = Math.max(24, 38 - Math.floor(stage * 0.6));
+    const startX = 520;
+
+    for (let f = 0; f < floors; f++) {
+      const rowCols = Math.max(2, cols - Math.floor(f / 3));
+      const offsetX = ((cols - rowCols) * blockW) / 2;
+      for (let c = 0; c < rowCols; c++) {
+        let type = 'wood';
+        if (stage >= 3 && f === 0 && (c === 0 || c === rowCols - 1)) type = 'stone';
+        if (stage >= 6 && (f + c) % 4 === 0) type = 'stone';
+        if (stage >= 4 && (f * 3 + c) % 7 === 2) type = 'tnt';
+
+        const hp = type === 'stone' ? 180 + stage * 8 : type === 'tnt' ? 40 : 80 + stage * 4;
+        blocks.push({
+          x: startX + offsetX + c * blockW,
+          y: GROUND_Y - (f + 1) * blockH,
+          w: blockW - 2, h: blockH - 2,
+          vy: 0, hp, maxHp: hp, type
         });
-
-        clearTimeout(timeoutId);
-
-        if (!response.ok) {
-          throw new Error("Network response was not ok");
-        }
-
-        const data = await response.json();
-        let reply = data?.choices?.[0]?.message?.content?.trim();
-
-        // 念のため禁止語尾が入っていたらクリーンアップ
-        if (reply) {
-          reply = reply.replace(/〜?ホワ〜?/g, "〜").replace(/だぜ/g, "だよ");
-          conversationHistory.push({ role: "assistant", content: reply });
-          return reply;
-        } else {
-          throw new Error("Empty reply");
-        }
-      } catch (err) {
-        const fallback = getFallbackReply(userText);
-        conversationHistory.push({ role: "assistant", content: fallback });
-        return fallback;
       }
     }
 
-    // 送信イベント処理
-    chatForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const text = userInput.value.trim();
-      if (!text) return;
+    const topY = GROUND_Y - floors * blockH;
+    blocks.push({
+      x: startX - 10, y: topY - 22,
+      w: cols * blockW + 20, h: 20,
+      vy: 0, hp: 100 + stage * 5, maxHp: 100 + stage * 5, type: 'roof'
+    });
+    initialBlockCount = blocks.length;
+  }
 
-      userInput.value = '';
-      userInput.disabled = true;
-      sendBtn.disabled = true;
+  function startStage(stage) {
+    currentStage = stage;
+    showScreen('game');
+    document.getElementById('result-overlay').classList.remove('active');
+    ammo = 4 + Math.floor(stage / 3);
+    projectile = null; particles = [];
+    buildHonnoji(stage);
+    updateHUD();
+    if (!running) { running = true; requestAnimationFrame(loop); }
+  }
 
-      // ユーザー発言を表示
-      appendMessage('user', text);
+  document.getElementById('retry-btn').onclick = () => startStage(currentStage);
+  document.getElementById('next-stage-btn').onclick = () => {
+    startStage(currentStage < TOTAL_STAGES ? currentStage + 1 : 1);
+  };
 
-      // キャラクターもぽよんと反応
-      nikuman.classList.remove('poyon-tap');
-      void nikuman.offsetWidth;
-      nikuman.classList.add('poyon-tap');
+  function updateHUD() {
+    document.getElementById('stage-label').textContent = `第${currentStage}幕`;
+    document.getElementById('ammo-label').textContent = ammo;
+    const destroyed = initialBlockCount - blocks.length;
+    const pct = Math.min(100, Math.round((destroyed / initialBlockCount) * 100));
+    document.getElementById('destroy-label').textContent = pct;
+    return pct;
+  }
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const touch = e.touches && e.touches[0];
+    const clientX = touch ? touch.clientX : e.clientX;
+    const clientY = touch ? touch.clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * (canvas.width / rect.width),
+      y: (clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
 
-      // 考え中表示
-      const typingRow = appendMessage('bot', 'ほっかほか考え中…', true);
+  canvas.addEventListener('mousedown', onDown);
+  canvas.addEventListener('touchstart', onDown, { passive: true });
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('touchmove', onMove, { passive: true });
+  window.addEventListener('mouseup', onUp);
+  window.addEventListener('touchend', onUp);
 
-      // AIの返答を取得
-      const reply = await fetchAIReply(text);
+  function onDown(e) {
+    if (!screens.game.classList.contains('active')) return;
+    if (projectile || ammo <= 0) return;
+    const pos = getPointerPos(e);
+    if (Math.hypot(pos.x - SLING_X, pos.y - SLING_Y) < 60) {
+      isDragging = true;
+      dragPos = pos;
+    }
+  }
 
-      // 考え中表示を消して返答を表示
-      typingRow.remove();
-      appendMessage('bot', reply);
+  function onMove(e) {
+    if (!isDragging) return;
+    const pos = getPointerPos(e);
+    const dx = pos.x - SLING_X;
+    const dy = pos.y - SLING_Y;
+    const dist = Math.min(110, Math.hypot(dx, dy));
+    const angle = Math.atan2(dy, dx);
+    dragPos = {
+      x: SLING_X + Math.cos(angle) * dist,
+      y: SLING_Y + Math.sin(angle) * dist
+    };
+  }
 
-      // 返答時にもう一度軽く揺れる
-      nikuman.classList.remove('poyon-tap');
-      void nikuman.offsetWidth;
-      nikuman.classList.add('poyon-tap');
+  function onUp() {
+    if (!isDragging) return;
+    isDragging = false;
+    const w = WEAPONS[selectedWeapon];
+    const vx = (SLING_X - dragPos.x) * 0.21 * w.power;
+    const vy = (SLING_Y - dragPos.y) * 0.21 * w.power;
+    if (Math.hypot(vx, vy) > 2) {
+      projectile = { x: SLING_X, y: SLING_Y, vx, vy, ...w };
+      ammo--;
+      updateHUD();
+    }
+    dragPos = { x: SLING_X, y: SLING_Y };
+  }
 
-      userInput.disabled = false;
-      sendBtn.disabled = false;
-      userInput.focus();
+  function explode(x, y, blastR, damage) {
+    for (let i = 0; i < 28; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 2 + Math.random() * 6;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 2,
+        life: 30 + Math.random() * 20,
+        color: i % 2 === 0 ? '#ff6a00' : '#ffd000',
+        size: 4 + Math.random() * 6
+      });
+    }
+
+    const chainExplosions = [];
+    blocks.forEach(b => {
+      const cx = b.x + b.w / 2;
+      const cy = b.y + b.h / 2;
+      const dist = Math.hypot(cx - x, cy - y);
+      if (dist < blastR + b.w / 2) {
+        const falloff = 1 - dist / (blastR + b.w / 2 + 20);
+        b.hp -= damage * Math.max(0.25, falloff);
+        if (b.hp <= 0 && b.type === 'tnt' && !b.exploded) {
+          b.exploded = true;
+          chainExplosions.push({ x: cx, y: cy });
+        }
+      }
     });
 
-    // 初回あいさつ
-    window.addEventListener('DOMContentLoaded', () => {
-      const greeting = "やあ、肉まんまんだよ！今日もほっかほかだね〜。なんでも気軽に話しかけてね！";
-      appendMessage('bot', greeting);
-      conversationHistory.push({ role: "assistant", content: greeting });
+    blocks = blocks.filter(b => b.hp > 0);
+    chainExplosions.forEach(pos => explode(pos.x, pos.y, 130, 160));
+    checkState();
+  }
+
+  function checkState() {
+    const pct = updateHUD();
+    const overlay = document.getElementById('result-overlay');
+    if (pct >= 80) {
+      clearedStages.add(currentStage);
+      document.getElementById(`node-${currentStage}`).classList.add('cleared');
+      document.getElementById('result-title').textContent = '本能寺 炎上！';
+      document.getElementById('result-desc').textContent = `破壊率 ${pct}% 達成！次の幕が解放された。`;
+      document.getElementById('next-stage-btn').style.display = 'inline-block';
+      overlay.classList.add('active');
+    } else if (ammo <= 0 && !projectile) {
+      document.getElementById('result-title').textContent = '火薬切れ…';
+      document.getElementById('result-desc').textContent = `破壊率 ${pct}%（80%以上で制圧）`;
+      document.getElementById('next-stage-btn').style.display = 'none';
+      overlay.classList.add('active');
+    }
+  }
+
+  function loop() {
+    if (!running) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    sky.addColorStop(0, '#0d0814');
+    sky.addColorStop(1, '#3b1208');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvas.width, GROUND_Y);
+
+    ctx.fillStyle = '#241811';
+    ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+
+    ctx.strokeStyle = '#8c5828';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(SLING_X, GROUND_Y);
+    ctx.lineTo(SLING_X, SLING_Y);
+    ctx.stroke();
+
+    if (isDragging) {
+      ctx.strokeStyle = '#ffae42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(SLING_X, SLING_Y);
+      ctx.lineTo(dragPos.x, dragPos.y);
+      ctx.stroke();
+
+      const w = WEAPONS[selectedWeapon];
+      const vx = (SLING_X - dragPos.x) * 0.21 * w.power;
+      const vy = (SLING_Y - dragPos.y) * 0.21 * w.power;
+      ctx.fillStyle = 'rgba(255, 220, 150, 0.6)';
+      for (let t = 1; t <= 18; t++) {
+        const px = SLING_X + vx * t * 2;
+        const py = SLING_Y + vy * t * 2 + 0.5 * w.gravity * Math.pow(t * 2, 2);
+        ctx.beginPath();
+        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    blocks.forEach(b => {
+      let supported = b.y + b.h >= GROUND_Y - 1;
+      if (!supported) {
+        for (const other of blocks) {
+          if (other === b) continue;
+          const overlapX = b.x < other.x + other.w && b.x + b.w > other.x;
+          const onTop = Math.abs((b.y + b.h) - other.y) < 6;
+          if (overlapX && onTop) { supported = true; break; }
+        }
+      }
+      if (!supported) {
+        b.vy += 0.4;
+        b.y += b.vy;
+        if (b.y + b.h > GROUND_Y) {
+          b.y = GROUND_Y - b.h;
+          b.vy = 0;
+        }
+      } else {
+        b.vy = 0;
+      }
+
+      if (b.type === 'wood') ctx.fillStyle = '#9e622b';
+      else if (b.type === 'stone') ctx.fillStyle = '#6e7378';
+      else if (b.type === 'tnt') ctx.fillStyle = '#d92b2b';
+      else ctx.fillStyle = '#263238';
+
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = '#1f1209';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+
+      if (b.type === 'tnt') {
+        ctx.fillStyle = '#fff';
+        ctx.font = '11px sans-serif';
+        ctx.fillText('火薬', b.x + 3, b.y + b.h / 2 + 4);
+      }
     });
-  </script>
+
+    if (projectile) {
+      projectile.vy += projectile.gravity;
+      projectile.x += projectile.vx;
+      projectile.y += projectile.vy;
+
+      ctx.fillStyle = projectile.color;
+      ctx.beginPath();
+      ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      let hit = projectile.y + projectile.radius >= GROUND_Y;
+      if (!hit) {
+        for (const b of blocks) {
+          if (
+            projectile.x + projectile.radius > b.x &&
+            projectile.x - projectile.radius < b.x + b.w &&
+            projectile.y + projectile.radius > b.y &&
+            projectile.y - projectile.radius < b.y + b.h
+          ) {
+            hit = true;
+            break;
+          }
+        }
+      }
+
+      if (hit || projectile.x > canvas.width + 50) {
+        const p = projectile;
+        projectile = null;
+        if (hit) explode(p.x, p.y, p.blastR, p.damage);
+        else checkState();
+      }
+    }
+
+    particles.forEach(pt => {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.life--;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size * (pt.life / 50), 0, Math.PI * 2);
+      ctx.fill();
+    });
+    particles = particles.filter(pt => pt.life > 0);
+
+    requestAnimationFrame(loop);
+  }
+</script>
 </body>
 </html>
